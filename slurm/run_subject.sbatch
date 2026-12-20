@@ -2,20 +2,20 @@
 # BlueBEAR array job, one task per subject (1-9). Usage:
 #   sbatch --array=1-9 slurm/run_subject.sbatch decoding data/subnets/sensorimotor_1000
 #   sbatch --array=1-9 slurm/run_subject.sbatch pruning  data/subnets/sensorimotor_1000
-# Set your project account below (run `my_bluebear` or ask your supervisor for the account name).
+# The project account is passed by submit_all.sh (--account); `my_bluebear` lists yours.
 #SBATCH --job-name=flyres
-#SBATCH --account=CHANGE_ME
 #SBATCH --qos=bbdefault
 #SBATCH --time=08:00:00
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=16G
 #SBATCH --output=logs/%x_%A_%a.out
 set -euo pipefail
-module purge
+module purge; module load bluebear
 module load bear-apps/2023a
 module load Python/3.11.3-GCCcore-12.3.0
 source "$HOME/venvs/flyres/bin/activate"
-export MNE_DATA="${MNE_DATA:-$PWD/data/mne}"
+export MNE_DATA="$PWD/data/mne"
+export MOABB_DOWNLOAD_PROVIDER=upstream  # use local cache, never try the NEMAR mirror
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 KIND=${1:-decoding}
 SUBNET=${2:-data/subnets/sensorimotor_1000}

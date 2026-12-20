@@ -48,7 +48,7 @@ python scripts/run_decoding.py --subjects 1 --subnet data/subnets/sensorimotor_1
 ```
 
 The EEG data downloads automatically through MOABB on first use (about 1.6 GB for 9 subjects; set `MNE_DATA`).
-On BlueBEAR: `bash slurm/setup_bluebear.sh` once, set `--account` in `slurm/run_subject.sbatch`, then `bash slurm/submit_all.sh`.
+On BlueBEAR (login node): `bash slurm/setup_bluebear.sh` once, then `ACCOUNT=<project-code> bash slurm/submit_all.sh`.
 
 ## Layout
 

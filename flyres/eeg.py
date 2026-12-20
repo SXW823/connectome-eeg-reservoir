@@ -22,7 +22,7 @@ def load_bci2a(subject: int, tmin: float = 0.5, tmax: float = 3.5):
     X, labels, meta = para.get_data(dataset=ds, subjects=[subject])
     classes = sorted(set(labels))
     y = np.array([classes.index(l) for l in labels])
-    return X.astype(np.float64), y, meta["session"].values, classes
+    return X.astype(np.float64), y, np.asarray(meta["session"], dtype=object), classes
 
 
 def synthetic_mi(n_trials: int = 288, n_ch: int = 22, n_samples: int = 750, n_classes: int = 4, snr: float = 0.5,

@@ -93,3 +93,15 @@ def test_surrogate_noise_snr_and_final_features():
     assert np.isclose((N ** 2).mean(), (X ** 2).mean(), rtol=0.3)
     S = np.random.default_rng(0).standard_normal((2, 100, 5))
     assert state_features(S, mode="final").shape == (2, 5)
+
+
+def test_fro_norm_gives_same_gain_to_weight_preserving_nulls():
+    W = toy_W()
+    R = nulls.degree_preserving(W, seed=1)
+    a = Reservoir(W, np.arange(10), 3, norm="fro")
+    b = Reservoir(R, np.arange(10), 3, norm="fro")
+    # same weight multiset -> identical total synaptic energy after scaling
+    assert np.isclose((a.W.data ** 2).sum(), (b.W.data ** 2).sum())
+    assert np.isclose((a.W.data ** 2).sum(), a.n)
+    r = Reservoir(W, np.arange(10), 3, norm="radius")
+    assert np.isclose(r.unit_radius, 1.0) and a.unit_radius > 0

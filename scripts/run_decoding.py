@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from flyres.connectome import Subnet
-from flyres.decoder import ReservoirDecoder, tune
+from flyres.decoder import DEFAULT_GRID, ReservoirDecoder, tune
 from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, add_surrogate_noise, band_envelopes, drop_channels, load_bci2a
 from flyres.nulls import make_wiring
 
@@ -46,16 +46,22 @@ def main():
     p.add_argument("--feature", default="final", choices=["final", "windows"],
                    help="final = readout sees only the last 15%% of the trial, so the reservoir must remember")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    p.add_argument("--baselines", nargs="*", default=["csp_lda", "eegnet"])
+    p.add_argument("--baselines", nargs="*", default=["csp_lda", "eegnet"],
+                   help="pass no names (--baselines) to skip them, e.g. when they were already run")
     p.add_argument("--eegnet-epochs", type=int, default=300)
     p.add_argument("--n-train", type=int, default=0, help="trials per class for few-shot training (0 = all)")
     p.add_argument("--input", default="csp", choices=["csp", "envelope"],
                    help="reservoir input: band envelopes of CSP sources (default) or of raw channels")
     p.add_argument("--arm", action="store_true", help="also evaluate MuJoCo reaching on the clean test set")
+    p.add_argument("--rho", type=float, nargs="+", default=None,
+                   help="spectral-radius grid (default: decoder.DEFAULT_GRID)")
+    p.add_argument("--norm", default="radius", choices=["radius", "fro"],
+                   help="scale W by its spectral radius (default) or by its Frobenius norm / sqrt(n)")
     p.add_argument("--out", required=True)
     a = p.parse_args()
 
     sub = Subnet.load(a.subnet)
+    grid = dict(DEFAULT_GRID, rho=a.rho) if a.rho else None
     rows = []
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     for s in a.subjects:
@@ -78,11 +84,13 @@ def main():
             st = Standardizer().fit(feat(Xs))
             Ftr = st.transform(feat(Xs))
             Fte = {name: st.transform(feat(Xc)) for name, Xc in Xte_c.items()}
-            base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input)
+            base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input,
+                        norm=a.norm)
             for w in a.wirings:
                 t0 = time.time()
                 W = make_wiring(w, sub.W, seed=seed)
-                cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, feature=a.feature, seed=seed)
+                cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, feature=a.feature, seed=seed,
+                            norm=a.norm, grid=grid)
                 dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed).fit(Ftr, ys)
                 cv = np.array([r["cv_acc"] for r in grid_rows])
                 wiring_cost = float(np.abs(dec.res.W).sum() * cfg.rho)
@@ -90,7 +98,8 @@ def main():
                     row = dict(base, model="reservoir", wiring=w, corruption=name, acc=dec.score(F, yte),
                                rho=cfg.rho, leak=cfg.leak, input_scale=cfg.input_scale,
                                grid_cv_mean=cv.mean(), grid_cv_std=cv.std(), grid_cv_best=cv.max(),
-                               edges=int(W.nnz), wiring_cost=wiring_cost, raw_radius=dec.res.raw_radius,
+                               edges=int(W.nnz), wiring_cost=wiring_cost, raw_radius=dec.res.raw_radius, unit_radius=dec.res.unit_radius,
+                               rho_grid_max=max((grid or DEFAULT_GRID)["rho"]),
                                seconds=time.time() - t0)
                     if a.arm and name == "clean":
                         from flyres.arm import evaluate_reaching

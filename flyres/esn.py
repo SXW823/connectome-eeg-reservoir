@@ -22,17 +22,29 @@ def spectral_radius(W: sp.spmatrix) -> float:
 class Reservoir:
     """x[t+1] = (1 - a) x[t] + a * tanh(rho * W_hat x[t] + s_in * W_in u[t] + b)
 
-    W_hat is W scaled to unit spectral radius (identity-free), so rho is the effective spectral radius
-    for every wiring. Input goes only to `input_idx` neurons, through a random dense mask.
+    norm="radius": W_hat is W scaled to unit spectral radius, so rho is the effective spectral radius for every
+    wiring. norm="fro": W_hat = W / (||W||_F / sqrt(n)), the radius a random matrix with the same entry variance
+    would have (circular law). Wirings with the same weight multiset (connectome, degree-preserving, shuffled)
+    then get identical synaptic gain, and only the arrangement of the weights differs.
+    Input goes only to `input_idx` neurons, through a random dense mask.
     """
 
     def __init__(self, W: sp.spmatrix, input_idx: np.ndarray, n_inputs: int, rho: float = 0.9, leak: float = 0.3,
-                 input_scale: float = 1.0, bias: float = 0.0, seed: int = 0, input_density: float = 1.0):
+                 input_scale: float = 1.0, bias: float = 0.0, seed: int = 0, input_density: float = 1.0,
+                 norm: str = "radius"):
         rng = np.random.default_rng(seed)
         self.n = W.shape[0]
         r = spectral_radius(W)
         self.raw_radius = r
-        self.W = (sp.csr_matrix(W) / r) if r > 0 else sp.csr_matrix(W.shape)
+        if norm == "radius":
+            scale = r
+        elif norm == "fro":
+            scale = float(np.sqrt((sp.csr_matrix(W).data ** 2).sum() / self.n))
+        else:
+            raise ValueError(f"unknown norm {norm!r}")
+        self.norm = norm
+        self.W = (sp.csr_matrix(W) / scale) if scale > 0 else sp.csr_matrix(W.shape)
+        self.unit_radius = r / scale if scale > 0 else 0.0  # true spectral radius of W_hat (1 for norm="radius")
         self.rho, self.leak, self.input_scale, self.bias = rho, leak, input_scale, bias
         Win = np.zeros((self.n, n_inputs))
         block = rng.uniform(-1, 1, (len(input_idx), n_inputs))

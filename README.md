@@ -5,6 +5,10 @@ reservoir matches random wiring on accuracy, but some report advantages in robus
 hyperparameter sensitivity) and wiring efficiency on synthetic tasks. This project tests whether those advantages
 hold on real, noisy motor-imagery EEG, and uses the decoder to drive a simulated arm.
 
+Main setting: EEG enters the network only through its sensory neurons, the readout sees only descending neurons,
+and only the last 15% of each trial. The signal has to travel through the wiring and be remembered, so
+the recurrent wiring matters (with no recurrence the readout is at chance).
+
 ```
 EEG (BCI IV 2a, 22 ch) -> CSP sources -> mu/beta log-envelopes (25 Hz)
    -> fixed reservoir wired from the MaleCNS v1.0 connectome (sensory -> central -> descending neurons)
@@ -37,14 +41,14 @@ on the real wiring biases the comparison).
 ```bash
 python -m venv ~/venvs/flyres && source ~/venvs/flyres/bin/activate
 pip install -e ".[test]"
-pytest -q                                   # 6 tests on synthetic data
+pytest -q                                   # 7 tests on synthetic data
 scripts/download_connectome.sh data/malecns-v1.0
 python scripts/extract_subnets.py --data-dir data/malecns-v1.0      # 9 subnets, ~30 s
 python scripts/run_decoding.py --subjects 1 --subnet data/subnets/sensorimotor_1000 --seeds 0 --arm --out results/s1.csv
 ```
 
 The EEG data downloads automatically through MOABB on first use (about 1.6 GB for 9 subjects; set `MNE_DATA`).
-On BlueBEAR: `sbatch --array=1-9 slurm/run_subject.sbatch data/subnets/sensorimotor_1000` (edit account and modules first).
+On BlueBEAR: `bash slurm/setup_bluebear.sh` once, set `--account` in `slurm/run_subject.sbatch`, then `bash slurm/submit_all.sh`.
 
 ## Layout
 

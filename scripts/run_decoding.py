@@ -16,18 +16,22 @@ import pandas as pd
 
 from flyres.connectome import Subnet
 from flyres.decoder import ReservoirDecoder, tune
-from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, band_envelopes, drop_channels, load_bci2a
+from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, add_surrogate_noise, band_envelopes, drop_channels, load_bci2a
 from flyres.nulls import make_wiring
 
-CORRUPTIONS = [("clean", None), ("noise_snr_30dB", ("noise", 30)), ("noise_snr_20dB", ("noise", 20)),
-               ("noise_snr_10dB", ("noise", 10)), ("noise_snr_0dB", ("noise", 0)), ("drop_10pct_ch", ("drop", 0.1)),
-               ("drop_25pct_ch", ("drop", 0.25))]
+CORRUPTIONS = [("clean", None),
+               ("eeg_noise_10dB", ("surrogate", 10)), ("eeg_noise_5dB", ("surrogate", 5)),
+               ("eeg_noise_0dB", ("surrogate", 0)), ("eeg_noise_-5dB", ("surrogate", -5)),
+               ("white_noise_30dB", ("noise", 30)), ("white_noise_20dB", ("noise", 20)),
+               ("drop_10pct_ch", ("drop", 0.1))]
 
 
 def corrupt(X, spec, seed):
     if spec is None:
         return X
     kind, v = spec
+    if kind == "surrogate":
+        return add_surrogate_noise(X, v, seed)
     return add_gaussian_noise(X, v, seed) if kind == "noise" else drop_channels(X, v, seed)
 
 
@@ -37,7 +41,10 @@ def main():
     p.add_argument("--subnet", required=True)
     p.add_argument("--wirings", nargs="+",
                    default=["connectome", "degree_preserving", "shuffled_weights", "erdos_renyi", "no_recurrence"])
-    p.add_argument("--readout", default="all", choices=["all", "output"])
+    p.add_argument("--readout", default="output", choices=["all", "output"],
+                   help="output = read only descending/motor neurons, so the EEG must travel through the network")
+    p.add_argument("--feature", default="final", choices=["final", "windows"],
+                   help="final = readout sees only the last 15%% of the trial, so the reservoir must remember")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--baselines", nargs="*", default=["csp_lda", "eegnet"])
     p.add_argument("--eegnet-epochs", type=int, default=300)
@@ -71,11 +78,11 @@ def main():
             st = Standardizer().fit(feat(Xs))
             Ftr = st.transform(feat(Xs))
             Fte = {name: st.transform(feat(Xc)) for name, Xc in Xte_c.items()}
-            base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, input=a.input)
+            base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input)
             for w in a.wirings:
                 t0 = time.time()
                 W = make_wiring(w, sub.W, seed=seed)
-                cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, seed=seed)
+                cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, feature=a.feature, seed=seed)
                 dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed).fit(Ftr, ys)
                 cv = np.array([r["cv_acc"] for r in grid_rows])
                 wiring_cost = float(np.abs(dec.res.W).sum() * cfg.rho)

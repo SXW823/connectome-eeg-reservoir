@@ -83,3 +83,13 @@ def test_arm_reaches_targets():
     assert r["reach_success"] == 1.0, r
     wrong = np.roll(np.eye(4), 1, axis=1) * 20
     assert evaluate_reaching(wrong, y)["reach_success"] == 0.0
+
+
+def test_surrogate_noise_snr_and_final_features():
+    from flyres.eeg import add_surrogate_noise
+    from flyres.esn import state_features
+    X, _ = synthetic_mi(n_trials=16)
+    N = add_surrogate_noise(X, 0.0) - X
+    assert np.isclose((N ** 2).mean(), (X ** 2).mean(), rtol=0.3)
+    S = np.random.default_rng(0).standard_normal((2, 100, 5))
+    assert state_features(S, mode="final").shape == (2, 5)

@@ -21,6 +21,8 @@ p.add_argument("--subnet", required=True)
 p.add_argument("--wirings", nargs="+", default=["connectome", "degree_preserving", "shuffled_weights", "erdos_renyi"])
 p.add_argument("--fractions", type=float, nargs="+", default=[0, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9])
 p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+p.add_argument("--readout", default="output", choices=["all", "output"])
+p.add_argument("--feature", default="final", choices=["final", "windows"])
 p.add_argument("--out", required=True)
 a = p.parse_args()
 sub = Subnet.load(a.subnet)
@@ -34,12 +36,12 @@ for s in a.subjects:
     Ftr, Fte, ytr, yte = st.transform(F[tr]), st.transform(F[~tr]), y[tr], y[~tr]
     for seed in a.seeds:
         rng = np.random.default_rng(seed)
-        # lesions never touch input neurons, so every wiring keeps receiving the EEG
-        candidates = np.setdiff1d(np.arange(sub.n), sub.input_idx)
+        # lesions spare input and readout neurons, so every wiring keeps its EEG input and its readout size
+        candidates = np.setdiff1d(np.arange(sub.n), np.union1d(sub.input_idx, sub.output_idx))
         order = rng.permutation(candidates)
         for w in a.wirings:
             W = make_wiring(w, sub.W, seed=seed)
-            cfg, _ = tune(W, sub.input_idx, sub.output_idx, Ftr, ytr, seed=seed)
+            cfg, _ = tune(W, sub.input_idx, sub.output_idx, Ftr, ytr, readout=a.readout, feature=a.feature, seed=seed)
             dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed).fit(Ftr, ytr)
             for f in a.fractions:
                 dec.res.alive[:] = True

@@ -62,10 +62,16 @@ class Reservoir:
         return out
 
 
-def state_features(states: np.ndarray, readout_idx: np.ndarray | None = None, n_windows: int = 4) -> np.ndarray:
-    """Average states in n_windows equal time windows (plus mean squared activity) -> (batch, features)."""
+def state_features(states: np.ndarray, readout_idx: np.ndarray | None = None, n_windows: int = 4,
+                   mode: str = "windows", tail: float = 0.15) -> np.ndarray:
+    """mode="windows": average states in n_windows equal time windows plus mean squared activity.
+    mode="final": average over only the last `tail` fraction of the trial, so the readout sees the trial history
+    only through what the reservoir remembers (this is the setting in which recurrence must matter)."""
     S = states if readout_idx is None else states[:, :, readout_idx]
     B, T, N = S.shape
+    if mode == "final":
+        k = max(1, int(round(tail * T)))
+        return S[:, -k:].mean(1)
     edges = np.linspace(0, T, n_windows + 1).astype(int)
     parts = [S[:, a:b].mean(1) for a, b in zip(edges[:-1], edges[1:])]
     parts.append((S ** 2).mean(1))

@@ -50,6 +50,23 @@ def add_gaussian_noise(X: np.ndarray, snr_db: float, seed: int = 0) -> np.ndarra
     return X + noise
 
 
+def add_surrogate_noise(X: np.ndarray, snr_db: float, seed: int = 0) -> np.ndarray:
+    """Add EEG-like background noise at a given SNR (dB): a phase-randomised surrogate of another random trial.
+    The same random phases are used for all channels, so the noise keeps the EEG's power spectrum and spatial
+    cross-spectrum but carries no trial-locked class information. Unlike white noise, CSP filters do not
+    amplify it out of proportion, so it is the main noise model; white noise is kept as a harsher stress test."""
+    rng = np.random.default_rng(seed)
+    n, c, t = X.shape
+    src = X[rng.permutation(n)]
+    Z = np.fft.rfft(src, axis=-1)
+    phases = np.exp(1j * rng.uniform(0, 2 * np.pi, (n, 1, Z.shape[-1])))
+    phases[..., 0] = 1.0
+    N = np.fft.irfft(Z * phases, n=t, axis=-1)
+    ps = (X ** 2).mean((1, 2), keepdims=True)
+    pn = (N ** 2).mean((1, 2), keepdims=True) + 1e-30
+    return X + N * np.sqrt(ps / pn / 10 ** (snr_db / 10))
+
+
 def drop_channels(X: np.ndarray, frac: float, seed: int = 0) -> np.ndarray:
     """Zero a random fraction of channels (same channels for all trials), as a dead-electrode model."""
     rng = np.random.default_rng(seed)

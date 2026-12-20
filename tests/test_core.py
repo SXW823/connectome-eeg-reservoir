@@ -1,0 +1,85 @@
+import numpy as np
+import scipy.sparse as sp
+
+from flyres import nulls
+from flyres.esn import Reservoir, spectral_radius
+from flyres.eeg import band_envelopes, synthetic_mi, add_gaussian_noise, drop_channels, Standardizer
+from flyres.decoder import ReservoirDecoder, ReservoirConfig, tune
+
+
+def toy_W(n=200, p=0.05, seed=0):
+    rng = np.random.default_rng(seed)
+    W = sp.random(n, n, density=p, random_state=seed, data_rvs=lambda k: rng.integers(5, 50, k).astype(float)).tolil()
+    W.setdiag(0)
+    W = W.tocsr(); W.eliminate_zeros()
+    sign = np.where(rng.random(n) < 0.3, -1.0, 1.0)
+    return sp.csr_matrix(W.multiply(sign[None, :]))
+
+
+def degrees(W):
+    B = (W != 0).astype(int)
+    return np.asarray(B.sum(1)).ravel(), np.asarray(B.sum(0)).ravel()
+
+
+def test_degree_preserving_keeps_degrees_and_signs():
+    W = toy_W()
+    R = nulls.degree_preserving(W, seed=1)
+    assert R.nnz == W.nnz
+    assert all((a == b).all() for a, b in zip(degrees(W), degrees(R)))
+    assert R.diagonal().sum() == 0
+    # each presynaptic column keeps its sign
+    for j in range(W.shape[0]):
+        s1 = np.sign(W[:, j].data); s2 = np.sign(R[:, j].data)
+        if len(s1):
+            assert set(s1) == set(s2)
+    assert R.swaps_done > W.nnz  # actually rewired
+    assert (abs(R - W) > 0).nnz > 0.5 * W.nnz
+
+
+def test_other_nulls_match_size():
+    W = toy_W()
+    for k in ["shuffled_weights", "erdos_renyi"]:
+        R = nulls.make_wiring(k, W, seed=2)
+        assert R.shape == W.shape and R.nnz == W.nnz
+    S = nulls.shuffle_weights(W)
+    assert ((S != 0) != (W != 0)).nnz == 0
+    assert nulls.no_recurrence(W).nnz == 0
+
+
+def test_reservoir_normalises_spectral_radius():
+    W = toy_W()
+    res = Reservoir(W, np.arange(20), 4, rho=0.9)
+    assert abs(spectral_radius(res.W) - 1.0) < 1e-6
+    out = res.run(np.random.default_rng(0).standard_normal((3, 50, 4)))
+    assert out.shape == (3, 50, 200) and np.isfinite(out).all()
+
+
+def test_pipeline_learns_synthetic_mi():
+    X, y = synthetic_mi(n_trials=160, snr=1.0, seed=0)
+    F = band_envelopes(X)
+    assert F.shape == (160, 750 // 10, 44)
+    st = Standardizer().fit(F[:120])
+    Ftr, Fte = st.transform(F[:120]), st.transform(F[120:])
+    W = toy_W(n=300)
+    cfg, rows = tune(W, np.arange(30), np.arange(270, 300), Ftr, y[:120],
+                     grid={"rho": [0.9], "leak": [0.3], "input_scale": [1.0]}, n_splits=3)
+    acc = ReservoirDecoder(W, np.arange(30), np.arange(270, 300), 44, cfg).fit(Ftr, y[:120]).score(Fte, y[120:])
+    assert acc > 0.5, acc  # chance = 0.25
+
+
+def test_corruptions():
+    X, _ = synthetic_mi(n_trials=8)
+    Xn = add_gaussian_noise(X, 0.0)
+    assert np.allclose(((Xn - X) ** 2).mean(), (X ** 2).mean(), rtol=0.1)
+    Xd = drop_channels(X, 0.25)
+    assert (np.abs(Xd).sum((0, 2)) == 0).sum() == round(0.25 * 22)
+
+
+def test_arm_reaches_targets():
+    from flyres.arm import evaluate_reaching
+    y = np.array([0, 1, 2, 3])
+    perfect = np.eye(4) * 20
+    r = evaluate_reaching(perfect, y)
+    assert r["reach_success"] == 1.0, r
+    wrong = np.roll(np.eye(4), 1, axis=1) * 20
+    assert evaluate_reaching(wrong, y)["reach_success"] == 0.0

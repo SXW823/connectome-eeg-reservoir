@@ -1,0 +1,16 @@
+[project]
+name = "flyres"
+version = "0.1.0"
+description = "Fly connectome reservoirs for EEG motor-imagery decoding and simulated arm control"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pandas", "pyarrow", "scikit-learn", "mne", "moabb", "mujoco", "matplotlib", "torch"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["flyres"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

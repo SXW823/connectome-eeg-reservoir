@@ -1,0 +1,23 @@
+corruption             clean  drop_10pct_ch  drop_25pct_ch  noise_snr_0dB  noise_snr_10dB  noise_snr_20dB  noise_snr_30dB
+name                                                                                                                     
+csp_lda                0.611          0.258          0.252           0.25           0.263           0.365           0.573
+res:connectome         0.619          0.298          0.262           0.25           0.302           0.517           0.614
+res:degree_preserving  0.626          0.286          0.263           0.25           0.304           0.509           0.613
+res:erdos_renyi        0.629          0.271          0.263           0.25           0.312           0.520           0.614
+res:no_recurrence      0.622          0.294          0.266           0.25           0.303           0.519           0.615
+res:shuffled_weights   0.623          0.281          0.265           0.25           0.313           0.519           0.616
+
+connectome minus each null (mean, Wilcoxon p), clean test set:
+  degree_preserving  -0.007  p=0.0391  n=9
+  erdos_renyi        -0.010  p=0.242  n=9
+  no_recurrence      -0.003  p=0.5  n=9
+  shuffled_weights   -0.005  p=0.383  n=9
+
+H3 hyperparameter sensitivity (std of inner-CV accuracy over the grid):
+                   grid_cv_std  wiring_cost
+wiring                                     
+connectome               0.012      648.523
+degree_preserving        0.013     1955.931
+erdos_renyi              0.013     2827.147
+no_recurrence            0.012        0.000
+shuffled_weights         0.011     1291.898

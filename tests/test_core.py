@@ -158,3 +158,45 @@ def test_remove_group_and_kwta():
     S = res.run(np.random.default_rng(0).standard_normal((4, 20, 3)))
     k = res.kwta_k
     assert ((S[:, :, kc] != 0).sum(-1) <= k).all()
+
+
+def _planted_core(n=200, p=0.05, k=20, seed=0):
+    """Random signed graph whose first k neurons form a dense block."""
+    rng = np.random.default_rng(seed)
+    A = rng.random((n, n)) < p
+    A[:k, :k] |= rng.random((k, k)) < 0.7
+    np.fill_diagonal(A, False)
+    sign = np.where(rng.random(n) < 0.3, -1.0, 1.0)
+    return sp.csr_matrix(A * rng.integers(5, 50, (n, n)) * sign[None])
+
+
+def test_core_manipulations():
+    W = _planted_core()
+    core = nulls.leading_core(W)
+    assert core[:20].sum() >= 15 and core.sum() == 20
+    io = (np.arange(15, 40), np.arange(180, 200))
+    R = {k: nulls.make_wiring(k, W, seed=1, io=io) for k in
+         ["core_shuffled", "core_kept", "core_dissolved", "sham_rewired", "core_removed", "degree_preserving"]}
+    B = {k: (v != 0).toarray() for k, v in dict(R, connectome=W).items()}
+    cc = np.ix_(core, core)
+    for k in ["core_shuffled", "core_kept", "core_dissolved", "sham_rewired"]:
+        assert all((a == b).all() for a, b in zip(degrees(W), degrees(R[k]))), k
+        assert R[k].diagonal().sum() == 0 and R[k].nnz == W.nnz
+        for j in range(W.shape[0]):
+            assert sorted(W[:, j].data) == sorted(R[k][:, j].data)
+    outside = np.ones(W.shape, bool); outside[cc] = False
+    Wd = W.toarray()
+    # shuffled: only the block changes; kept and sham: the block is untouched; removed: only the block is deleted
+    assert np.array_equal(R["core_shuffled"].toarray()[outside], Wd[outside]) and (B["core_shuffled"] != B["connectome"]).any()
+    for k in ["core_kept", "sham_rewired"]:
+        assert np.array_equal(R[k].toarray()[cc], Wd[cc]) and (B[k] != B["connectome"]).any()
+    assert not B["core_removed"][cc].any() and np.array_equal(R["core_removed"].toarray()[outside], Wd[outside])
+    # dissolved: the block is as dense as in the degree-preserving null, with the same dose as the sham
+    assert B["core_dissolved"][cc].sum() == B["degree_preserving"][cc].sum() < B["connectome"][cc].sum()
+    assert R["core_dissolved"].swaps_done == R["sham_rewired"].swaps_done > 0
+    # neither adds or removes a direct input -> readout synapse
+    d = np.ix_(io[1], io[0])
+    for k in ["core_dissolved", "sham_rewired"]:
+        assert np.array_equal(B[k][d], B["connectome"][d])
+    x5 = nulls.make_wiring("core_dissolved_x5", W, seed=1, io=io)
+    assert x5.swaps_done >= R["core_dissolved"].swaps_done

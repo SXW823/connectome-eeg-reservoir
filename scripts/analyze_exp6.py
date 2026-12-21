@@ -12,6 +12,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullLocator
 import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
@@ -122,7 +123,7 @@ if fs is not None:
                 ax.errorbar(x[ok], mean.loc[w].values[ok], yerr=sem.loc[w].values[ok], color=COLORS[w],
                             lw=2.2 if w == "connectome" else 1.3, ls="--" if w in ("csp_lda", "eegnet") else "-",
                             marker="o", ms=3, capsize=2, label=w)
-            ax.set_xscale("log"); ax.set_xticks(sizes); ax.set_xticklabels(sizes); ax.axhline(0.25, color="k", lw=0.5)
+            ax.set_xscale("log"); ax.xaxis.set_minor_locator(NullLocator()); ax.set_xticks(sizes); ax.set_xticklabels(sizes); ax.axhline(0.25, color="k", lw=0.5)
             ax.set_title(f"{sn}, input={inp}", fontsize=10); ax.grid(alpha=0.3)
             if j == 0:
                 ax.set_ylabel("test accuracy (session 1)")
@@ -147,7 +148,7 @@ if fs is not None:
                 x = d.n_per_class.astype(float).values
                 ax.plot(x, 100 * d.mean_diff, marker="o", color=netcol[sn], label=sn)
                 ax.fill_between(x, 100 * d.ci_lo, 100 * d.ci_hi, color=netcol[sn], alpha=0.15)
-            ax.axhline(0, color="k", lw=0.8); ax.set_xscale("log"); ax.set_xticks(sizes); ax.set_xticklabels(sizes)
+            ax.axhline(0, color="k", lw=0.8); ax.set_xscale("log"); ax.xaxis.set_minor_locator(NullLocator()); ax.set_xticks(sizes); ax.set_xticklabels(sizes)
             ax.set_title(f"connectome - {w}, input={inp}", fontsize=10); ax.grid(alpha=0.3)
             ax.set_xlabel("training trials per class")
             if j == 0:

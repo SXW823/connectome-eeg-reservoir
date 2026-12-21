@@ -1,0 +1,45 @@
+{
+  "subjects": [
+    1
+  ],
+  "subnet": "data/subnets/mushroom_body_dio_2000",
+  "wirings": [
+    "connectome",
+    "degree_preserving",
+    "reciprocity_preserving",
+    "erdos_renyi",
+    "no_recurrence"
+  ],
+  "readout": "output",
+  "feature": "final",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "baselines": [],
+  "eegnet_epochs": 300,
+  "n_train": 0,
+  "input": "csp",
+  "arm": true,
+  "rho": [
+    0.2,
+    0.3,
+    0.5,
+    0.8,
+    0.95,
+    1.1,
+    1.3,
+    1.6,
+    2.0,
+    2.5,
+    3.2
+  ],
+  "norm": "fro",
+  "kwta": 0.0,
+  "kwta_group": "Kenyon_Cell",
+  "tag": "",
+  "out": "results/exp7/decoding/mushroom_body_dio_2000/s1.csv"
+}

@@ -95,7 +95,7 @@ for i, norm in enumerate(["radius", "fro"]):
             ax.errorbar(m.index, m.values, yerr=se.values, marker="o", capsize=2, color=COLORS[w],
                         lw=2.2 if w == "connectome" else 1.3, label=w)
         ax.axhline(0.25, color="k", lw=0.6, ls=":")
-        ax.set_xscale("log"); ax.set_xticks([500, 1000, 2000], ["500", "1000", "2000"])
+        ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks([500, 1000, 2000], ["500", "1000", "2000"])
         ax.set_title(f"{reg}, norm={norm}", fontsize=10)
         if i == 1:
             ax.set_xlabel("subnet size (neurons)")

@@ -1,0 +1,36 @@
+{
+  "subjects": [
+    5
+  ],
+  "subnet": "data/subnets/central_complex_1000",
+  "wirings": [
+    "connectome",
+    "degree_preserving",
+    "reciprocity_preserving",
+    "shuffled_weights",
+    "erdos_renyi",
+    "no_recurrence"
+  ],
+  "configs": "configs/exp6_tuned_fro.csv",
+  "norm": "fro",
+  "readout": "output",
+  "feature": "final",
+  "k_per_class": [
+    0,
+    5,
+    10
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "draws": 2,
+  "input": "csp",
+  "baselines": [
+    "csp_lda"
+  ],
+  "out": "results/exp6/loso/central_complex_1000/s5.csv"
+}

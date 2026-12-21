@@ -1,7 +1,7 @@
 """Analyse experiment 4: spectral-radius vs Frobenius normalisation, wider rho grid, 500/1000/2000-neuron subnets.
 
   python scripts/analyze_exp4.py results docs/results_exp4
-expects results/exp4_radius/decoding/<subnet>/s*.csv and results/exp4_fro/decoding/<subnet>/s*.csv.
+expects results/exp4_{radius,fro}/decoding/<subnet>/s*.csv and, if present, exp5_{radius,fro} (same layout).
 Statistics as in analyze_results.py: seed-average per subject, paired Wilcoxon over subjects (connectome minus
 each null), Holm-corrected within norm x subnet.
 """
@@ -19,17 +19,18 @@ root, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 frames = []
 for norm in ["radius", "fro"]:
-    for f in sorted((root / f"exp4_{norm}").glob("decoding/*/*.csv")):
+    for f in sorted(root.glob(f"exp[45]_{norm}/decoding/*/*.csv")):  # exp5 adds the reciprocity-preserving null
         frames.append(pd.read_csv(f).assign(norm=norm))
 dec = pd.concat(frames, ignore_index=True)
 dec = dec[dec.model == "reservoir"]
 dec["region"] = dec.subnet.str.rsplit("_", n=1).str[0]
 dec["size"] = dec.subnet.str.rsplit("_", n=1).str[1].astype(int)
 dec["eff_radius"] = dec.rho * dec.unit_radius  # true spectral radius of the scaled matrix
-NULLS = ["degree_preserving", "shuffled_weights", "erdos_renyi"]
+NULLS = [w for w in ["reciprocity_preserving", "degree_preserving", "shuffled_weights", "erdos_renyi"]
+         if w in set(dec.wiring)]
 WIRINGS = ["connectome"] + NULLS + ["no_recurrence"]
 REGIONS = [r for r in ["sensorimotor", "mushroom_body", "central_complex"] if r in set(dec.region)]
-COLORS = {"connectome": "#c2410c", "degree_preserving": "#2563eb", "shuffled_weights": "#7c3aed",
+COLORS = {"connectome": "#c2410c", "reciprocity_preserving": "#16a34a", "degree_preserving": "#2563eb", "shuffled_weights": "#7c3aed",
           "erdos_renyi": "#0891b2", "no_recurrence": "#9ca3af"}
 
 

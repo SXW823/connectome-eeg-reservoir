@@ -53,4 +53,4 @@ not independent, so treat p as descriptive):
 Interpretation: the strongest recurrent loops of the connectome sit in a small, dense, mostly reciprocal core. The core sets the
 spectral radius, so rescaling to a useful radius leaves the rest of the network weakly coupled and the readout sees a
 low-dimensional signal. On SM this is compounded by the input -> readout bottleneck (almost no readout neuron gets direct input,
-input -> readout transfer rank 3-10 vs 40-150 in the nulls). This is correlational; a causal test is to rewire only the core.
+input -> readout transfer rank 3-11 vs 30-160 in the nulls). This is correlational; a causal test is to rewire only the core.

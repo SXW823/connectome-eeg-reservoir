@@ -119,8 +119,8 @@ class Connectome:
         central complex). Keeps the n most connected neurons. Input = the 10% with the most input from outside the set,
         output = the 10% with the most output to outside the set.
 
-        With the default selection the two sets overlap (mushroom body: 76-93% of readout neurons also receive EEG,
-        central complex: 44-55%), so part of the signal reaches the readout without crossing the wiring.
+        With the default selection the two sets overlap (mushroom body: 52-93% of readout neurons also receive EEG,
+        central complex: 28-48%), so part of the signal reaches the readout without crossing the wiring.
         disjoint_io=True picks the outputs first and then the inputs among the remaining neurons."""
         a, e = self.ann, self.edges
         members = set(a.index[a["class"].isin(cls_names)])

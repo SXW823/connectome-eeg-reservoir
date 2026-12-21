@@ -5,15 +5,21 @@ computed in the cloud (`graph_mechanism.csv`, 18 subnets x 3 seeds). Reproduce:
 `python scripts/analyze_exp7.py --exp45 <exp4/5 raw CSVs> --exp7 bluebear_results_exp7 --out docs/results_exp7`.
 Everything is fro norm, exp4 rho grid, 9 subjects x 5 seeds (dynamics: 3 seeds), output-neuron readout, last 15% of trial.
 
-## 1. The mushroom body "advantage" was an input/readout selection artefact
+## 1. Input/readout overlap does NOT explain the mushroom body tie or its frozen-readout robustness
 
-* In the original MB subnets 76-93% of readout neurons (mostly MBONs/DANs) also receive EEG directly (CX 28-48%, SM 0%).
-  That is why no-recurrence scores 0.50 on MB/CX and 0.25 on SM.
-* Lesioning **all** non-I/O Kenyon cells (837 of 1000 neurons) in mushroom_body_1000 costs 3.4 points with a frozen readout
-  and 0.1 points after retraining. The decoder does not use the KCs, so pruning them cannot hurt: the "pruning robustness"
-  is robustness of neurons that carry no signal. Same at 500 and 2000.
-* With disjoint input and readout (`mushroom_body_dio_*`), MB accuracy rises to 0.58-0.59 and still ties every null
-  (|diff| <= 0.9 points, all p_holm >= 0.12). Even there, removing all non-input KCs costs only 0.4 points after retraining.
+*Corrected 2026-12-21: an earlier version called both a selection artefact. The disjoint control below contradicts that.*
+
+* In the original MB subnets 76% / 93% / 52% (500/1000/2000) of readout neurons also receive EEG directly (CX 44/48/28%,
+  SM 0%). This does explain why no-recurrence scores 0.50 on MB/CX and 0.25 on SM.
+* **The tie survives disjoint I/O.** `mushroom_body_dio_*` reaches 0.58-0.59 and still ties every null (|diff| <= 0.9 points,
+  all p_holm >= 0.12).
+* **The frozen-readout robustness survives too.** Silencing all non-I/O KCs, drop for connectome vs degree-preserving:
+  3.4 vs 7.3 points (mushroom_body_1000, 7/9 subjects, p = 0.020), 3.3 vs 14.4 (2000, 8/9, p = 0.008), and with disjoint I/O
+  4.6 vs 12.5 (mushroom_body_dio_1000, 8/9, p = 0.008). No advantage at 500 (3.1 vs 3.4). p uncorrected; lesions with
+  disjoint I/O were run at 1000 only.
+* With a retrained readout, losing all non-I/O KCs costs 0-0.4 points in the connectome and 0.4-1.5 in the null, so these KCs
+  are not needed for the achievable accuracy in either wiring. Why the connectome's trained readout depends less on them
+  is open.
 
 ## 2. A real PN -> KC -> MBON + APL circuit does not rescue the connectome either
 
@@ -27,8 +33,8 @@ Everything is fro norm, exp4 rho grid, 9 subjects x 5 seeds (dynamics: 3 seeds),
 
 ## 3. Why the connectome loses on SM and CX: a dense reciprocal core that monopolises the gain
 
-Static and dynamic statistics against the connectome-minus-null accuracy gap (Spearman over 9 subnets x 4 nulls; points are
-not independent, so treat p as descriptive):
+Static and dynamic statistics against the connectome-minus-null accuracy gap (Spearman; 9 subnets x 4 nulls for the
+dynamics rows, x 3 nulls for direct synapses and hops; points are not independent, so treat p as descriptive):
 
 | statistic (connectome minus null) | Spearman with gap |
 |---|---|
@@ -45,7 +51,7 @@ not independent, so treat p as descriptive):
   scaled, only 19-23% of neurons are active (nulls 64-96%), readout states have participation ratio 1.9-2.6 vs 4.9-8.1.
 * The same holds in CX (core density 5-11x, 64-69% neurons active vs 95-99%) and less so in MB, where the gap is zero.
 * The shuffled-weights null (same edges) reproduces the core and the low dimensionality and also loses on SM, consistent with
-  experiments 4-5 (edges matter, magnitudes do not).
+  experiments 4-5. On CX, however, shuffling the magnitudes beats the connectome by 2.6-4.1 points, so weights matter there.
 * Memory is not the bottleneck: memory capacity is small in every wiring (1-5 steps) and the CX connectome even has more of it
   (4.9-5.1 vs 1.2-3.2) while losing 2-6 points.
 * Disjoint I/O halves the CX gap (-5 -> -2.4 to -2.8 points, still p_holm 0.016 at 1000/2000).

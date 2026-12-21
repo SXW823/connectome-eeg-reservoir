@@ -31,3 +31,24 @@ two normalisations (spectral radius; Frobenius ||W||_F/sqrt(n)), 3 regions x 500
 Connectomes have 5-10x more reciprocal edges than any null. The deficit tracks the extra input-to-output distance:
 large on sensorimotor (+1.4 hops), none on mushroom body (+0.1 hops, tie). Next test: nulls that preserve
 degree *and* reciprocity, to separate reciprocity from path length.
+
+## Experiment 5: degree- and reciprocity-preserving null (2026-12-21)
+
+Raw CSVs: same results branch, `bluebear_results_exp4/exp5_{radius,fro}/` (162 tasks, all completed). Only the new
+wiring was run; other wirings are identical to experiment 4 (same seeds and grid) and are merged by the script.
+
+**Reciprocity does not explain the deficit.** The `reciprocity_preserving` null keeps every neuron's degrees *and*
+the connectome's 28-58% reciprocal pairs, yet it beats the connectome as clearly as the plain degree-preserving null:
+
+| subnet | fro: conn - recip_pres | radius: conn - recip_pres |
+|---|---|---|
+| sensorimotor 500 / 1000 / 2000 | -10.4 / -6.6 / -2.2 | -10.0 / -5.5 / -2.6 (p_holm 0.08) |
+| central complex 500 / 1000 / 2000 | -5.2 / -5.3 / -4.6 | -3.9 / -5.4 / -5.2 |
+| mushroom body 500 / 1000 / 2000 | -1.1 / -0.1 / -1.1 (n.s.) | -1.0 / +0.6 / -0.5 (n.s.) |
+
+Points of accuracy, paired over 9 subjects; 0-2/9 subjects favour the connectome on SM and CX, p_holm <= 0.035
+except where marked. Combined with experiment 4: keeping the exact edges (shuffled weights) reproduces the
+connectome's low accuracy; keeping degrees and reciprocity but moving the edges does not. So the cost lies in the
+specific arrangement of edges beyond degree and reciprocity. Input-to-output distance is one such property
+(sensorimotor: 3.6-3.8 hops vs 2.1-2.4 in every rewired null, see `graph_stats.csv`), but the central complex loses
+5 points with only +0.3 hops, so distance is not the whole story either.

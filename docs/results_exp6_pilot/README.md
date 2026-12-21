@@ -11,8 +11,8 @@ Setting: fro norm, output readout, last 15% of the trial, hyperparameters borrow
    the degree- and reciprocity-preserving nulls at 72 trials per class and about 10 points behind at 5-20.
    The bottleneck is in the reservoir, not in the number of readout samples.
 2. **Mushroom body still ties** (connectome minus nulls +0 to +1.4 points at every size).
-3. **Borrowed hyperparameters work.** At 72 trials per class, accuracies are within about 2 points of the
-   tuned exp 4 runs for the same subjects (shuffled weights is the exception on subject 1).
+3. **Borrowed hyperparameters work.** At 72 trials per class, accuracies are within 3.3 points of the tuned
+   exp 4/5 runs for the same subjects and wirings (most within 1 point).
 4. **A randomly wired reservoir beats CSP+LDA at 5 trials per class on sensorimotor** (+5 points, 2 subjects).
    That is a property of the reservoir pipeline, not of the connectome (F3 in the design doc).
 5. **The raw-envelope input is weak** (about 0.4-0.5 at 72 trials, 20+ points below CSP+LDA), because only 10% of

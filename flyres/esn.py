@@ -31,7 +31,7 @@ class Reservoir:
 
     def __init__(self, W: sp.spmatrix, input_idx: np.ndarray, n_inputs: int, rho: float = 0.9, leak: float = 0.3,
                  input_scale: float = 1.0, bias: float = 0.0, seed: int = 0, input_density: float = 1.0,
-                 norm: str = "radius"):
+                 norm: str = "radius", kwta_idx: np.ndarray | None = None, kwta_frac: float = 0.0):
         rng = np.random.default_rng(seed)
         self.n = W.shape[0]
         r = spectral_radius(W)
@@ -53,6 +53,10 @@ class Reservoir:
         Win[input_idx] = block
         self.Win = Win
         self.alive = np.ones(self.n, bool)
+        # k-winners-take-all on a group (e.g. Kenyon cells): after each step only the kwta_frac most active
+        # neurons of the group keep their state, the rest are set to 0 (an idealised APL feedback inhibition).
+        self.kwta_idx = None if kwta_idx is None or kwta_frac <= 0 else np.asarray(kwta_idx, int)
+        self.kwta_k = 0 if self.kwta_idx is None else max(1, int(round(kwta_frac * len(self.kwta_idx))))
 
     def prune(self, idx: np.ndarray) -> None:
         """Silence neurons (lesion): they no longer receive, send or report activity. Not re-normalised."""
@@ -69,6 +73,10 @@ class Reservoir:
         for t in range(T):
             pre = (x @ Wt) if self.W.nnz else 0.0
             x = (1 - self.leak) * x + self.leak * np.tanh(pre + drive[:, t])
+            if self.kwta_idx is not None:
+                g = x[:, self.kwta_idx]
+                thr = np.partition(g, -self.kwta_k, axis=1)[:, -self.kwta_k][:, None]
+                x[:, self.kwta_idx] = np.where(g >= thr, g, 0.0)
             x *= mask
             out[:, t] = x
         return out

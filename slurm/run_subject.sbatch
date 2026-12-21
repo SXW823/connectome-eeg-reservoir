@@ -5,6 +5,8 @@
 #   sbatch --array=1-9 slurm/run_subject.sbatch decoding data/subnets/mushroom_body_500 exp4_fro --norm fro
 #   sbatch --array=1-9 slurm/run_subject.sbatch fewshot  data/subnets/sensorimotor_1000 exp6   (experiment 6a)
 #   sbatch --array=1-9 slurm/run_subject.sbatch loso     data/subnets/sensorimotor_1000 exp6   (experiment 6b)
+#   sbatch --array=1-9 slurm/run_subject.sbatch dynamics data/subnets/sensorimotor_1000 exp7  (experiment 7d)
+#   sbatch --array=1-9 slurm/run_subject.sbatch lesions  data/subnets/mushroom_body_1000 exp7  (experiment 7b)
 # Optional 3rd argument: results subfolder (default: none); further arguments go to the python script.
 # The project account is passed by submit_all.sh (--account); `my_bluebear` lists yours.
 #SBATCH --job-name=flyres
@@ -33,6 +35,11 @@ if [ "$KIND" = decoding ]; then
     --out "$ROOT/decoding/${NAME}/s${S}.csv"
 elif [ "$KIND" = fewshot ]; then
   python scripts/run_fewshot.py --subjects "$S" --subnet "$SUBNET" "${EXTRA[@]}" --out "$ROOT/fewshot/${NAME}/s${S}.csv"
+elif [ "$KIND" = lesions ]; then
+  python scripts/run_lesions.py --subjects "$S" --subnet "$SUBNET" "${EXTRA[@]}" --out "$ROOT/lesions/${NAME}/s${S}.csv"
+elif [ "$KIND" = dynamics ]; then
+  python scripts/run_dynamics.py --subjects "$S" --subnet "$SUBNET" --tuned-root results "${EXTRA[@]}" \
+    --out "$ROOT/dynamics/${NAME}/s${S}.csv"
 elif [ "$KIND" = loso ]; then
   python scripts/run_loso.py --subjects "$S" --subnet "$SUBNET" "${EXTRA[@]}" --out "$ROOT/loso/${NAME}/s${S}.csv"
 else

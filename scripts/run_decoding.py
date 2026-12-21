@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from flyres.connectome import Subnet
+from flyres.connectome import Subnet, cell_groups
 from flyres.decoder import DEFAULT_GRID, ReservoirDecoder, tune
 from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, add_surrogate_noise, band_envelopes, drop_channels, load_bci2a
 from flyres.nulls import make_wiring
@@ -57,10 +57,16 @@ def main():
                    help="spectral-radius grid (default: decoder.DEFAULT_GRID)")
     p.add_argument("--norm", default="radius", choices=["radius", "fro"],
                    help="scale W by its spectral radius (default) or by its Frobenius norm / sqrt(n)")
+    p.add_argument("--kwta", type=float, default=0.0,
+                   help="k-WTA on --kwta-group: fraction kept active each step (0 = off)")
+    p.add_argument("--kwta-group", default="Kenyon_Cell")
+    p.add_argument("--tag", default="", help="free label stored in every row (e.g. the k-WTA setting)")
     p.add_argument("--out", required=True)
     a = p.parse_args()
 
     sub = Subnet.load(a.subnet)
+    groups = cell_groups(sub)
+    kwta_idx = np.flatnonzero(groups == a.kwta_group) if a.kwta else None
     grid = dict(DEFAULT_GRID, rho=a.rho) if a.rho else None
     rows = []
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
@@ -85,13 +91,14 @@ def main():
             Ftr = st.transform(feat(Xs))
             Fte = {name: st.transform(feat(Xc)) for name, Xc in Xte_c.items()}
             base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input,
-                        norm=a.norm)
+                        norm=a.norm, kwta=a.kwta, tag=a.tag)
             for w in a.wirings:
                 t0 = time.time()
-                W = make_wiring(w, sub.W, seed=seed)
+                W = make_wiring(w, sub.W, seed=seed, groups=groups)
                 cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, feature=a.feature, seed=seed,
-                            norm=a.norm, grid=grid)
-                dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed).fit(Ftr, ys)
+                            norm=a.norm, grid=grid, kwta=a.kwta, kwta_idx=kwta_idx)
+                dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed,
+                                       kwta_idx=kwta_idx).fit(Ftr, ys)
                 cv = np.array([r["cv_acc"] for r in grid_rows])
                 wiring_cost = float(np.abs(dec.res.W).sum() * cfg.rho)
                 for name, F in Fte.items():

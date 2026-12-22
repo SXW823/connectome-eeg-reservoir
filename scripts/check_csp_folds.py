@@ -45,9 +45,9 @@ def tail_states(M, Win, io, F, leak, scale, tail=0.15):
 
 
 @lru_cache(maxsize=1)
-def load(s):
-    from flyres.eeg import load_bci2a
-    X, y, sess, _ = load_bci2a(s)
+def load(s, dataset="bci2a"):
+    from flyres.eeg import LOADERS
+    X, y, sess, _ = LOADERS[dataset](s)
     tr = sess == sess.min()
     return X[tr], y[tr], X[~tr], y[~tr]
 
@@ -61,22 +61,18 @@ def encode(X_fit, y_fit, *Xs):
     return [z.transform(feat(X)) for X in Xs]
 
 
-def job(a):
-    import mne
-    from sklearn.linear_model import RidgeClassifierCV
+def fold_features(X, y, seed):
+    """Folds as in flyres.decoder.tune, and the features of all trials encoded once per fold: (4 * trials, time, features)."""
     from sklearn.model_selection import StratifiedKFold
-    from flyres.connectome import Subnet
-    from flyres.decoder import ALPHAS, ReservoirConfig, ReservoirDecoder
-    from flyres.nulls import make_wiring
-    mne.set_log_level("ERROR")
-    s, seed, net, w, subnets = a
-    X, y, Xte, yte = load(s)
+    folds = list(StratifiedKFold(4, shuffle=True, random_state=seed).split(np.zeros((len(y), 1)), y))
+    return folds, np.concatenate([encode(X[tr], y[tr], X)[0] for tr, _ in folds]).astype(np.float32)
+
+
+def tune_refit(W, io, folds, F, y, seed):
+    """Best grid point (first maximum, as in flyres.decoder.tune) when CSP and z-scores are refitted inside every fold."""
+    from sklearn.linear_model import RidgeClassifierCV
+    from flyres.decoder import ALPHAS
     n = len(y)
-    sub = Subnet.load(Path(subnets) / net)
-    io = (np.asarray(sub.input_idx), np.asarray(sub.output_idx))
-    folds = list(StratifiedKFold(4, shuffle=True, random_state=seed).split(np.zeros((n, 1)), y))
-    F = np.concatenate([encode(X[tr], y[tr], X)[0] for tr, _ in folds]).astype(np.float32)  # all trials, once per fold
-    W = sp.csr_matrix(make_wiring(w, sub.W, seed=seed, io=io))
     Wh = (W / np.sqrt((W.data ** 2).sum() / W.shape[0])).astype(np.float32).T
     Wh = Wh.toarray() if W.nnz > 0.03 * W.shape[0] ** 2 else Wh.tocsr()
     Win = np.random.default_rng(seed).uniform(-1, 1, (len(io[0]), F.shape[-1])).astype(np.float32)
@@ -87,9 +83,28 @@ def job(a):
                       for k, (tr, va) in enumerate(folds)])
         if cv > best[0]:
             best = (cv, dict(rho=rho, leak=leak, input_scale=scale))
+    return best
+
+
+def test_score(W, io, cfg, Ftr, y, Fte, yte, seed):
+    from flyres.decoder import ReservoirConfig, ReservoirDecoder
+    dec = ReservoirDecoder(W, *io, Ftr.shape[-1], ReservoirConfig(**cfg, readout="output", feature="final", norm="fro"), seed=seed)
+    return dec.fit(Ftr, y).score(Fte, yte)
+
+
+def job(a):
+    import mne
+    from flyres.connectome import Subnet
+    from flyres.nulls import make_wiring
+    mne.set_log_level("ERROR")
+    s, seed, net, w, subnets = a
+    X, y, Xte, yte = load(s)
+    sub = Subnet.load(Path(subnets) / net)
+    io = (np.asarray(sub.input_idx), np.asarray(sub.output_idx))
+    W = sp.csr_matrix(make_wiring(w, sub.W, seed=seed, io=io))
+    cv, cfg = tune_refit(W, io, *fold_features(X, y, seed), y, seed)
     Ftr, Fte = encode(X, y, X, Xte)
-    dec = ReservoirDecoder(W, *io, Ftr.shape[-1], ReservoirConfig(**best[1], readout="output", feature="final", norm="fro"), seed=seed).fit(Ftr, y)
-    return dict(subnet=net, subject=s, seed=seed, wiring=w, cv=best[0], **best[1], acc=dec.score(Fte, yte))
+    return dict(subnet=net, subject=s, seed=seed, wiring=w, cv=cv, **cfg, acc=test_score(W, io, cfg, Ftr, y, Fte, yte, seed))
 
 
 def compare(runs, out):

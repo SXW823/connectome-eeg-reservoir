@@ -51,3 +51,13 @@ Secondary results (shares of the gap, `hops_fixed`, `hops_free`, `weights_pre`, 
 With the effect sizes of the original nine subjects, 20 subjects give > 99% power for each test at alpha .0125. With effects half as large it is 95% (P1), 99%
 (P2), 51% (P3) and 94% (P4). P3 is the weak point: "partly replicated" for claim 1 could be a lack of power.
 Checked on the original runs, the script returns *replicated* for both claims, as it must.
+
+## Clarifications after the data check, before any accuracy was computed or seen (2026-12-22)
+
+* **Time window.** The class marker in this data set usually comes about 1 s after the cue, at imagery onset. The frozen code cuts 0.5-3.5 s after the
+  marker, so "after the cue" above should read "after the class marker" (about 1.5-4.5 s after the cue). This stays inside the 5 s imagery period
+  and is what MOABB does for this data set. The code is unchanged and nothing is rerun.
+* **Sessions.** The folders used are `session_1` and `session_2` for every subject. The files carry no recording dates, so the order rests on these names.
+* **Trials.** All 20 subjects pass: 240 trials per session (60 per class), except subject 10 (238 in session 1) and subject 17 (295 in one session).
+  No flat channels. Nobody is excluded.
+* Runs: jobs 65318301-06, submitted once from commit e01e645.

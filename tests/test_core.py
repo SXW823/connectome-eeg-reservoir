@@ -252,3 +252,22 @@ def test_weight_and_direct_wirings():
     assert (S != 0).toarray()[d].sum() == B[d].sum() + S.swaps_done and S.swaps_done > 0
     H = mk("hops_short_shuffled")
     assert np.array_equal((H != 0).toarray(), (mk("hops_short") != 0).toarray())
+
+
+def test_zhou2020_epochs(tmp_path):
+    """Synthetic archive in the published layout: two of three sessions are used, trials land in the right class."""
+    import io
+    import zipfile
+    from flyres.eeg import ZHOU_CODES, load_zhou2020
+    rng = np.random.default_rng(0)
+    codes = list(ZHOU_CODES) * 3
+    with zipfile.ZipFile(tmp_path / "S13.zip", "w") as z:
+        for sess in ["d1", "d2", "d3"]:
+            for run in range(2):
+                sig = rng.standard_normal((500 * (6 * len(codes) + 4), 29)) * 10
+                marks = np.array([[500 * (1 + 6 * i), c] for i, c in enumerate(codes)])
+                buf = io.BytesIO(); np.savez(buf, signal=sig, MarkOnSignal=marks, SampleRate=np.array([500]))
+                z.writestr(f"S13/{sess}/r{run}.npz", buf.getvalue())
+    X, y, sess, classes = load_zhou2020(13, tmp_path)
+    assert X.shape[:2] == (48, 26) and abs(X.shape[2] - 751) <= 1 and np.abs(X).max() < 1e-3
+    assert classes[y[1]] == "left_hand" and np.bincount(y).tolist() == [12] * 4 and sorted(set(sess)) == ["0", "1"]

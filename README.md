@@ -102,7 +102,13 @@ weights (`hops_short_shuffled`). `slurm/submit_exp10.sh`, `scripts/analyze_exp10
 Result: weight placement is the main factor on the central complex (`docs/results_exp10/README.md`). Overall conclusions of experiments
 7-10: `docs/mechanism_summary.md`.
 
+## Experiment 11: frozen replication
+
+The two main findings are tested on a second data set (Zhou et al. 2021, 20 subjects) with tests, thresholds and settings fixed beforehand:
+`docs/exp11_protocol.md`. Data: `scripts/prepare_zhou2020.py`; runs: `slurm/submit_exp11.sh`; verdict: `scripts/analyze_exp11.py`.
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`
 - BCI Competition IV 2a (Graz), via MOABB `BNCI2014_001`
+- Zhou et al. 2021, seven-session motor imagery (Zenodo 18988317, CC-BY 4.0)

@@ -32,7 +32,7 @@ Our contributions are:
 \end{itemize}
 
 \section{Methods}
-\paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out; the two sets partly overlap. \emph{Mushroom body} subnetworks are built in the same way. There the random graph leads by only 1.0, 1.0 and 1.2\pp{} at 500, 1000 and 2000 neurons on BCI IV 2a ($p=.16$, $.57$ and $.50$, uncorrected; mean 1.1, 95\% interval $-0.2$ to $2.6$). With no significant deficit to explain, they are not analysed further.
+\paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out; the two sets partly overlap. \emph{Mushroom body} subnetworks are built in the same way. There the random graph leads by only 1.0, 1.0 and 1.2\pp{} at 500, 1000 and 2000 neurons on BCI IV 2a ($p=.16$, $.57$ and $.50$, uncorrected; mean 1.1, 95\% interval $-0.2$ to $2.6$). A fully random (Erd\H{o}s--R\'enyi) graph leads by 2.5--3.1\pp{}, also not significant after Holm correction ($p\geq.078$). With no clear deficit to explain, they are not analysed further.
 
 \paragraph{Reservoir.} The reservoir is a leaky tanh network with a fixed recurrent matrix $W$ on $n$ neurons:
 \begin{equation}
@@ -66,7 +66,7 @@ Shuffled weights & Which edges are strong; signs and all edges stay & 0\%\\\bott
 \end{tabular}
 \end{table}
 
-\paragraph{Statistics.} The unit is the subject, averaged over five seeds and over the subnetwork sizes of a claim. Tests are two-sided paired Wilcoxon tests with Holm correction, and intervals are 95\% bootstrap intervals over subjects. Accuracy differences are in percentage points.
+\paragraph{Statistics.} The unit is the subject, averaged over five seeds and over the subnetwork sizes of a claim. Tests are two-sided paired Wilcoxon tests with Holm correction, and intervals are 95\% bootstrap intervals over subjects. Accuracy differences are in percentage points. The frozen script used SciPy's Wilcoxon test, which falls back on a normal approximation when it detects ties. Treating ties consistently, by the approximation or by exact enumeration, leaves every replication verdict unchanged (Holm $p\leq.004$ for all four tests of replication 2).
 
 \paragraph{Frozen replications.} The two claims were found on BCI IV 2a and then fixed as four tests. \textbf{P1}: sensorimotor, shorter paths beat the control. \textbf{P2}: central complex, shuffled weights beat the connectome. \textbf{P3} and \textbf{P4}: each edit beats the other one in its own region. A claim counts as replicated only if both of its tests pass after Holm correction and the deficit itself is present. Path-length tests use 500 and 1000 neurons, central complex tests all three sizes. Protocol, thresholds and analysis code were committed to version control before any run on each new data set; they were not registered with an outside service.
 
@@ -101,7 +101,7 @@ The two edits are not interchangeable. Each beats the other in its own region (P
 \subsection{Two frozen replications}
 \begin{figure}[ht]\centering
 \includegraphics[width=\linewidth]{figure1.pdf}
-\caption{Accuracy differences by data set, in percentage points. Markers are means and bars are 95\% bootstrap intervals over subjects. The vertical line at 0 marks no difference. Both causes replicate on one of the two new data sets.}\label{fig:rep}
+\caption{Accuracy differences by data set, in percentage points. Markers are means and bars are 95\% bootstrap intervals over subjects. The vertical line at 0 marks no difference. The intervals are not corrected for multiple tests; the verdicts rest on the Holm-corrected Wilcoxon tests. Both causes replicate on one of the two new data sets.}\label{fig:rep}
 \end{figure}
 
 \paragraph{Replication 1 (Zhou et al.) failed for both causes.} The deficit was present in both regions ($p=.001$ and $.006$), but no primary test passed (all Holm $p\geq.42$; Figure~\ref{fig:rep}). Decoding was poor: CSP+LDA was above chance in 8 of 20 subjects, and the sensorimotor random graph reached 33\%, against 61\% on BCI IV 2a.

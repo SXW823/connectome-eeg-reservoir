@@ -338,6 +338,132 @@ def core_removed(W: sp.spmatrix, seed: int = 0, core=None) -> sp.csr_matrix:
     return _finish(w[keep], post[keep], pre[keep], shape, 0)
 
 
+def hop_matrix(W: sp.spmatrix, sources, max_hops: int = 15) -> np.ndarray:
+    """Shortest path length (synapses) from each source neuron to every neuron, shape (n, len(sources)); inf if none."""
+    B = sp.csr_matrix(sp.csr_matrix(W) != 0).astype(np.float32)
+    src = np.asarray(sources, int)
+    D = np.full((B.shape[0], len(src)), np.inf, np.float32)
+    D[src, np.arange(len(src))] = 0
+    front = (D == 0)
+    for d in range(1, max_hops + 1):
+        front = ((B @ front.astype(np.float32)) > 0) & ~np.isfinite(D)
+        if not front.any():
+            break
+        D[front] = d
+    return D
+
+
+def _mean_hops(W, io, cap: float = 8.0):
+    """Per neuron: mean hops from the input neurons, and mean hops to the readout neurons (unreachable = cap)."""
+    f = lambda D: np.minimum(D, cap).mean(1)
+    return f(hop_matrix(W, io[0])), f(hop_matrix(sp.csr_matrix(W).T, io[1]))
+
+
+def _hop_labels(W, io, bins: int):
+    """Group neurons by quantile of their mean hops from the input and to the readout, and by input/readout role."""
+    n = W.shape[0]
+    q = lambda x: np.searchsorted(np.quantile(x, np.linspace(0, 1, bins + 1)[1:-1]), x)
+    src, dst = _mean_hops(W, io)
+    role = np.zeros((2, n), int)
+    role[0, np.asarray(io[0], int)] = 1; role[1, np.asarray(io[1], int)] = 1
+    return np.unique(np.stack([q(src), q(dst), *role]), axis=1, return_inverse=True)[1].ravel()
+
+
+def _need_io(io):
+    if io is None:
+        raise ValueError("this wiring needs io=(input_idx, output_idx)")
+
+
+def _within_label_pairs(rng, lab, post, pre, per_edge):
+    """Random candidate swaps between edges that share source group and target group."""
+    key = lab[post] * (lab.max() + 1) + lab[pre]
+    pairs = [rng.choice(e, (per_edge * len(e), 2)) for e in (np.flatnonzero(key == k) for k in np.unique(key))]
+    return rng.permutation(np.concatenate(pairs))
+
+
+def hops_fixed(W: sp.spmatrix, seed: int = 0, io=None, bins: int = 8, swaps_per_edge: int = 10) -> sp.csr_matrix:
+    """Rewire as much as possible while the input -> readout path length stays (nearly) that of the connectome.
+
+    Neurons are grouped by how far they are from the input and from the readout; edges are only swapped if their sources
+    share a group and their targets share a group. This keeps degrees, the number of direct input -> readout synapses
+    and the flow from input to readout, and randomises who connects to whom within it. More bins hold the hops
+    better but move fewer edges."""
+    _need_io(io)
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    ex = set(zip(post.tolist(), pre.tolist()))
+    pairs = _within_label_pairs(rng, _hop_labels(W, io, bins), post, pre, swaps_per_edge)
+    done = _swap(post, pre, pairs, ex, lambda i, j, k, l: True)
+    return _finish(w, post, pre, shape, done)
+
+
+def _moved(W, post, pre) -> int:
+    """Number of edges that are not in W."""
+    old = sp.csr_matrix(W != 0)
+    new = sp.csr_matrix((np.ones(len(post), bool), (post, pre)), shape=W.shape)
+    return int(len(post) - old.multiply(new).sum())
+
+
+def hops_free(W: sp.spmatrix, seed: int = 0, io=None, bins: int = 8) -> sp.csr_matrix:
+    """Dose control for `hops_fixed`: random degree-preserving swaps until as many edges have moved, with no constraint on
+    path length. Direct input -> readout synapses are left alone here too."""
+    ok = _io_veto(io, W.shape[0])
+    ref = _coo(hops_fixed(W, seed=seed, io=io, bins=bins))
+    target = _moved(W, ref[0], ref[1])
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    ex = set(zip(post.tolist(), pre.tolist()))
+    done = 0
+    for _ in range(10_000):
+        left = target - _moved(W, post, pre)
+        if left < 2:
+            break
+        done += _swap(post, pre, rng.integers(0, len(w), (40 * left, 2)), ex, ok, max_done=max(1, left // 4))
+    else:
+        raise RuntimeError("hops_free did not reach the dose")
+    return _finish(w, post, pre, shape, done)
+
+
+def _n_short(W, frac):
+    return int(round(frac * W.nnz / 2))
+
+
+def hops_short(W: sp.spmatrix, seed: int = 0, io=None, frac: float = 0.04, rounds: int = 8) -> sp.csr_matrix:
+    """Shorten the input -> readout paths and change little else: move only `frac` of the edges, chosen so that neurons
+    close to the input get to drive neurons close to the readout. No direct input -> readout synapse is added.
+    Path lengths are recomputed between rounds; every edge moves at most once per round."""
+    ok = _io_veto(io, W.shape[0])
+    rng = np.random.default_rng(seed)
+    n_swap = _n_short(W, frac)
+    post, pre, w, shape = _coo(W)
+    ex = set(zip(post.tolist(), pre.tolist()))
+    k, done = max(2, len(w) // 10), 0
+    for r in range(rounds):
+        src, dst = _mean_hops(sp.csr_matrix((w, (post, pre)), shape=shape), io)
+        order = np.argsort(src[pre] - dst[post], kind="stable")
+        want = n_swap * (r + 1) // rounds - done
+        # last tenth: source far from input, target near readout; first tenth: source near input, target far from readout
+        pairs = np.stack([rng.choice(order[-k:], 60 * want), rng.choice(order[:k], 60 * want)], 1)
+        done += _swap(post, pre, pairs, ex, ok, max_done=want, once=True)
+    if done < n_swap:
+        raise RuntimeError(f"hops_short made only {done} of {n_swap} swaps")
+    return _finish(w, post, pre, shape, done)
+
+
+def hops_short_sham(W: sp.spmatrix, seed: int = 0, io=None, frac: float = 0.04, bins: int = 8) -> sp.csr_matrix:
+    """Dose control for `hops_short`: as many swaps, but path-length preserving ones (as in `hops_fixed`)."""
+    _need_io(io)
+    rng = np.random.default_rng(seed)
+    n_swap = _n_short(W, frac)
+    post, pre, w, shape = _coo(W)
+    ex = set(zip(post.tolist(), pre.tolist()))
+    pairs = _within_label_pairs(rng, _hop_labels(W, io, bins), post, pre, 10)
+    done = _swap(post, pre, pairs, ex, lambda i, j, k, l: True, max_done=n_swap, once=True)
+    if done < n_swap:
+        raise RuntimeError(f"hops_short_sham made only {done} of {n_swap} swaps")
+    return _finish(w, post, pre, shape, done)
+
+
 NULLS = {
     "connectome": lambda W, seed=0: sp.csr_matrix(W),
     "degree_preserving": degree_preserving,
@@ -354,8 +480,14 @@ NULLS = {
     "sham_rewired": sham_rewired,
     "core_dissolved_x5": partial(core_dissolved, rounds=5),
     "sham_rewired_x5": partial(sham_rewired, rounds=5),
+    "hops_fixed": hops_fixed,
+    "hops_fixed_q4": partial(hops_fixed, bins=4),
+    "hops_free": hops_free,
+    "hops_short": hops_short,
+    "hops_short_sham": hops_short_sham,
 }
-IO_NULLS = {"core_dissolved", "sham_rewired", "core_dissolved_x5", "sham_rewired_x5"}
+IO_NULLS = {"core_dissolved", "sham_rewired", "core_dissolved_x5", "sham_rewired_x5",
+            "hops_fixed", "hops_fixed_q4", "hops_free", "hops_short", "hops_short_sham"}
 GROUP_NULLS = {"pn_kc_random", "no_apl"}
 
 

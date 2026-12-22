@@ -200,3 +200,35 @@ def test_core_manipulations():
         assert np.array_equal(B[k][d], B["connectome"][d])
     x5 = nulls.make_wiring("core_dissolved_x5", W, seed=1, io=io)
     assert x5.swaps_done >= R["core_dissolved"].swaps_done
+
+
+def _layered(n_layers=5, k=40, seed=0):
+    """Signed graph in which activity can only move one layer at a time, so input -> readout takes n_layers - 1 hops."""
+    rng = np.random.default_rng(seed)
+    n = n_layers * k
+    layer = np.repeat(np.arange(n_layers), k)
+    A = (rng.random((n, n)) < 0.15) & (np.abs(layer[:, None] - layer[None]) <= 1)
+    np.fill_diagonal(A, False)
+    sign = np.where(rng.random(n) < 0.3, -1.0, 1.0)
+    return sp.csr_matrix(A * rng.integers(5, 50, (n, n)) * sign[None]), (np.arange(20), np.arange(n - 20, n))
+
+
+def test_path_length_wirings():
+    W, io = _layered()
+    hops = lambda M: nulls.hop_matrix(M, io[0])[io[1]].mean()
+    from scipy.sparse.csgraph import shortest_path
+    D = shortest_path(sp.csr_matrix(W != 0).astype(float).T.tocsr(), indices=io[0], unweighted=True)
+    assert np.array_equal(nulls.hop_matrix(W, io[0]), D.T.astype(np.float32))
+    R = {k: nulls.make_wiring(k, W, seed=1, io=io) for k in
+         ["hops_fixed", "hops_free", "hops_short", "hops_short_sham", "degree_preserving"]}
+    for k, M in R.items():
+        assert all((a == b).all() for a, b in zip(degrees(W), degrees(M))), k
+        assert M.nnz == W.nnz and M.diagonal().sum() == 0
+        for j in range(W.shape[0]):
+            assert sorted(W[:, j].data) == sorted(M[:, j].data)
+    moved = {k: 1 - (M != 0).multiply(W != 0).sum() / W.nnz for k, M in R.items()}
+    h0, h = hops(W), {k: hops(M) for k, M in R.items()}
+    assert abs(moved["hops_free"] - moved["hops_fixed"]) < 0.02 and moved["hops_fixed"] > 0.1
+    assert abs(h["hops_fixed"] - h0) < 0.25 * (h0 - h["degree_preserving"]) and h["hops_free"] < h["hops_fixed"] - 0.5
+    assert moved["hops_short"] < 0.05 and moved["hops_short_sham"] < 0.05
+    assert h["hops_short"] < h["hops_short_sham"] - 0.5

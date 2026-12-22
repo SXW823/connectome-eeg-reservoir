@@ -82,6 +82,14 @@ everything else: `core_shuffled`, `core_dissolved`, `core_dissolved_x5`, `core_r
 `sham_rewired` / `sham_rewired_x5`. Submit with `slurm/submit_exp8.sh`, analyse with `scripts/analyze_exp8.py` (its docstring lists the
 contrasts, fixed before the full run); graph effects of each manipulation: `docs/results_exp8/core_graph_stats.csv`.
 
+Result: the core is not the cause (`docs/results_exp8/README.md`).
+
+## Experiment 9: is path length the cause?
+
+`hops_short` moves 4% of the edges to shorten the input -> readout paths; `hops_fixed` rewires 17-64% of them at (nearly) constant path
+length; `hops_short_sham` and `hops_free` are the matched dose controls. Submit with `slurm/submit_exp9.sh`, analyse with
+`scripts/analyze_exp9.py` (contrasts in its docstring); what each wiring does to the graph: `docs/results_exp9/hop_graph_stats.csv`.
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`

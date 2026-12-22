@@ -1,0 +1,9 @@
+{
+  "title": "Why a fly connectome loses to random graphs as an EEG reservoir: code and results",
+  "upload_type": "software",
+  "description": "<p>Code, raw per-run results, frozen protocols and analysis scripts for the paper <em>Why a fly connectome loses to random graphs as an EEG reservoir</em>. Code: MIT. Paper, documentation and results: CC BY 4.0.</p>",
+  "creators": [{"name": "Wang, Shixiang"}],
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": ["connectome", "reservoir computing", "echo state network", "EEG", "Drosophila", "null models", "replication"]
+}

@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite the paper."
+title: "Why a fly connectome loses to random graphs as an EEG reservoir"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Shixiang
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/SXW823/connectome-eeg-reservoir"
+keywords: [connectome, reservoir computing, echo state network, EEG, Drosophila, null models, replication]

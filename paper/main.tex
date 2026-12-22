@@ -1,0 +1,153 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,graphicx,tabularx}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Why a fly connectome loses to random graphs as an EEG reservoir},pdfauthor={Shixiang Wang}}
+\newcommand{\pp}{\,points}
+\title{Why a fly connectome loses to random graphs as an EEG reservoir}
+\author{Shixiang Wang}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Reservoirs wired like a real brain are often compared with random graphs, but a difference in accuracy rarely comes with a tested cause. We use subnetworks of the male \emph{Drosophila} connectome as fixed echo state reservoirs for four-class EEG decoding. They lose to degree-preserving random graphs: by 8.6 percentage points on sensorimotor subnetworks and 5.0 on central complex subnetworks (9 subjects). We then edit the graph to find out why, and compare rewiring edits with controls that move the same number of edges. On sensorimotor subnetworks, shortening the input-to-readout paths with 4\% of the edges closes 80\% of the gap, and the same dose at constant path length closes about 5\%. On the central complex, keeping every edge and shuffling the synaptic weights closes 66\%. A dense reciprocal core, reciprocity, normalisation and direct input-to-readout synapses are ruled out as main causes. We froze the tests and ran them on two further data sets. The deficit replicated on both. The two causes replicated on one (14 subjects, executed movement) and not on the other (20 subjects, imagery across days, most subjects near chance). On the two data sets with good decoding, these two properties account for most of the deficit, a different one in each region.
+\end{abstract}
+
+\section{Introduction}
+Complete wiring diagrams make it possible to ask whether evolved connectivity is also good for computing. A common test uses the connectome as the fixed recurrent layer of a reservoir computer and trains only a linear readout \cite{suarez2021,suarez2024}. Results are mixed. Recent studies of fly and worm connectomes report accuracy level with, or below, randomised wiring \cite{mcallister2026,reimers2026}, and apparent advantages that shrink under stricter null models or fair tuning \cite{dhiman2026,liu2026}.
+
+Most of this work asks whether the connectome wins. We ask why it loses. A rewired graph differs from the connectome in many properties at once, so comparing the two cannot say which property matters. We therefore change one property at a time and, when edges move, compare with a control that moves equally many.
+
+Path length is a natural suspect. In a reservoir with separate input and output nodes, short paths help signals reach the readout \cite{kawai2019}. Closest to our work, Park \cite{park2026} shows that standard null models open direct sensory-to-motor shortcuts that the fly connectome lacks, and that adding a shortcut raises the fitness of evolved agents. We differ in three ways: the task is decoding real EEG, our path-length edit adds no direct input-to-readout synapse, and the main tests were repeated on new data with the analysis frozen.
+
+Our contributions are:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{A robust deficit.} On sensorimotor and central complex subnetworks the connectome loses to degree-preserving random graphs on three EEG data sets.
+\item \textbf{Two causes, found with controlled edits.} Long input-to-readout paths (sensorimotor) and the placement of strong synapses (central complex).
+\item \textbf{Two frozen replications, reported together.} One confirms both causes, one confirms neither.
+\end{itemize}
+
+\section{Methods}
+\paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out; the two sets partly overlap. \emph{Mushroom body} subnetworks are built in the same way. The connectome shows no significant deficit there, so they are not analysed further.
+
+\paragraph{Reservoir.} The reservoir is a leaky tanh network with a fixed recurrent matrix $W$ on $n$ neurons:
+\begin{equation}
+x_{t+1} = (1-a)\,x_t + a\tanh\!\left(\rho\,\hat W x_t + s\,W_{\mathrm{in}}u_t\right),\qquad \hat W = \frac{W}{\lVert W\rVert_F/\sqrt n}.
+\end{equation}
+This norm gives every graph with the same weights the same synaptic gain. A ridge classifier reads only the readout neurons, averaged over the last 15\% of the trial, so the signal has to cross the network and persist. Every wiring is tuned separately on the same 66-point grid (11 values of $\rho$, 3 of $a$, 2 of $s$) by four-fold cross-validation on the training trials, which avoids favouring the wiring that was tuned \cite{liu2026}.
+
+\paragraph{EEG.} Trials are filtered at 4--40\,Hz, cut 0.5--3.5\,s after the class marker and projected onto eight common spatial pattern (CSP) components. Their mu and beta envelopes drive the reservoir. All data sets (Table~\ref{tab:data}) have four classes, so chance is 25\%.
+
+\begin{table}[ht]\centering\small
+\caption{Data sets. MI: motor imagery; ME: executed movement; L/R: left and right hand.}\label{tab:data}
+\begin{tabular}{@{}lllll@{}}\toprule
+Data set & Role & Subjects & Task & Training and testing\\\midrule
+BCI Competition IV 2a \cite{tangermann2012} & Discovery & 9 & MI: L, R, feet, tongue & Different days\\
+Zhou et al.\ \cite{zhou2021} & Replication 1 & 20 & MI: L, R, feet; rest & Different days\\
+High-Gamma \cite{schirrmeister2017} & Replication 2 & 14 & ME: L, R, feet; rest & Same day, first and last 288$^{*}$\\\bottomrule
+\multicolumn{5}{@{}l@{}}{\footnotesize $^{*}$160 for one subject with a shorter recording.}
+\end{tabular}
+\end{table}
+
+\paragraph{Graph edits.} All rewiring uses edge swaps that keep every neuron's in-degree and out-degree and leave each weight with its presynaptic neuron (Table~\ref{tab:edits}). On sensorimotor subnetworks of 500 and 1000 neurons, the mean input-to-readout distance is 3.7--3.8 synapses in the connectome, 2.6 after shortening, 3.7 in the control and 2.1--2.3 in the random graph.
+
+\begin{table}[ht]\centering\small
+\caption{Main graph edits.}\label{tab:edits}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}\toprule
+Edit & What changes & Edges moved\\\midrule
+Degree-preserving random graph & Everything beyond degree & 75--95\%\\
+Shorter paths & Input-to-readout distance, with no new direct input-to-readout synapse & 4\%\\
+Path-length control & Same number of swaps, between neurons at similar distances from input and readout & 4\%\\
+Shuffled weights & Which edges are strong; signs and all edges stay & 0\%\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Statistics.} The unit is the subject, averaged over five seeds and over the subnetwork sizes of a claim. Tests are two-sided paired Wilcoxon tests with Holm correction, and intervals are 95\% bootstrap intervals over subjects. Accuracy differences are in percentage points.
+
+\paragraph{Frozen replications.} The two claims were found on BCI IV 2a and then fixed as four tests. \textbf{P1}: sensorimotor, shorter paths beat the control. \textbf{P2}: central complex, shuffled weights beat the connectome. \textbf{P3} and \textbf{P4}: each edit beats the other one in its own region. A claim counts as replicated only if both of its tests pass after Holm correction and the deficit itself is present. Path-length tests use 500 and 1000 neurons, central complex tests all three sizes. Protocol, thresholds and analysis code were committed to version control before any run on each new data set; they were not registered with an outside service.
+
+Replication 2 was designed after the result of replication 1 was known. Its tests are identical. It adds a decodability gate that involves no reservoir: CSP with linear discriminant analysis (CSP+LDA) must reach 40--95\% in cross-validation inside the training trials. All 14 subjects passed (60--90\%).
+
+\section{Results}
+\subsection{The connectome loses in two regions}
+On BCI IV 2a the random graph beats the connectome in all nine subjects, by 8.6\pp{} on sensorimotor subnetworks (500 and 1000 neurons) and 5.0 on the central complex. The sensorimotor gap shrinks with size: 11.0, 6.2 and 2.9\pp{} at 500, 1000 and 2000 neurons.
+
+\subsection{What does not explain it}
+Table~\ref{tab:out} lists the candidates that failed. The dense core is a cautionary case. Its density correlated with the gap across subnetworks and wirings (Spearman $-0.79$), yet the intervention showed that it contributes about one point at most.
+
+\begin{table}[ht]\centering\small
+\caption{Candidates ruled out as main causes on BCI IV 2a. Except for ranges over sizes, numbers average the 500-, 1000- and 2000-neuron subnetworks, where the sensorimotor (SM) gap is 6.7\pp{} and the central complex (CX) gap 5.0.}\label{tab:out}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
+Candidate & Test & Outcome\\\midrule
+Weight normalisation & Spectral radius instead of Frobenius norm & The gap changes by less than 1.5\pp{}\\
+Reciprocal connections & Random graph that also keeps the reciprocal pairs & Still beats the connectome by 2--10\pp{} (SM) and 5 (CX)\\
+Dense reciprocal core & Keep the core, rewire the rest & Closes 90\% (SM) and 92\% (CX) of the gap\\
+ & Dissolve the core, against a size-matched control & $+0.5$ (SM) and $+0.4$ (CX), $p=.53$ each\\
+Direct input-to-readout synapses & Add them with 4\% of the edges & No better than shorter indirect paths ($+4.2$ against $+4.5$, SM)\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Two causes, one per region}
+\paragraph{Sensorimotor: path length.} Moving 4\% of the edges to shorten the paths gains 6.9\pp{} over the connectome, 80\% of the gap. The control with the same number of swaps gains 0.4. The reverse test agrees: moving 32--49\% of the edges at constant path length closes only 8--17\% of the gap. At 2000 neurons, shortening the paths had no effect.
+
+\paragraph{Central complex: weight placement.} With every edge in place, shuffling the weights gains 3.3\pp{}, 66\% of the gap. Topology still matters: with all weights set equal, a gap of 3.9\pp{} remains.
+
+The two edits are not interchangeable. Each beats the other in its own region (P3 and P4, 9 of 9 subjects each).
+
+\subsection{Two frozen replications}
+\begin{figure}[ht]\centering
+\includegraphics[width=\linewidth]{figure1.pdf}
+\caption{Accuracy differences by data set: means with 95\% bootstrap intervals over subjects. Both causes replicate on one of the two new data sets.}\label{fig:rep}
+\end{figure}
+
+\paragraph{Replication 1 (Zhou et al.) failed for both causes.} The deficit was present in both regions ($p=.001$ and $.006$), but no primary test passed (all Holm $p\geq.42$; Figure~\ref{fig:rep}). Decoding was poor: CSP+LDA was above chance in 8 of 20 subjects, and the sensorimotor random graph reached 33\%, against 61\% on BCI IV 2a.
+
+\paragraph{Replication 2 (High-Gamma) succeeded for both.} All four tests passed (Holm $p=.0007$, $.0005$, $.0023$ and $.0007$ for P1--P4). Shorter paths closed 78\% of the sensorimotor gap (interval 67--88\%). Shuffled weights closed 67\% of the central complex gap (54--84\%).
+
+\paragraph{Exploratory, after the verdict of replication 1.} In its ten most decodable subjects the path-length effect was $+3.2$\pp{} ($p=.04$, uncorrected), against $+0.2$ in the other ten. The weight effect stayed small even in the decodable half ($+0.9$, $p=.38$).
+
+\section{Discussion}
+The connectome does not lose because it is structured in general. In our setting it loses for a different reason in each region. The sensorimotor subnetwork puts more than three synapses between sensory and descending neurons, and a signal that must reach the readout within one trial seems to pay for that distance. In the central complex, the strongest synapses sit on particular partners, and spreading the same weights at random over the same edges helps.
+
+This matters for how connectomes are compared with null models. A degree-preserving random graph also shortens input-to-output paths, so ``worse than random'' can simply mean ``farther from the readout''. This agrees with the shortcut result of Park \cite{park2026} and extends it: indirect shortening is enough. Comparisons should report path length and include a null model that holds it fixed.
+
+\paragraph{The two replications disagree.} Low decodability is the likely reason, since no wiring can win where nothing can be decoded. It is not proven: the data sets also differ in task, laboratory and time between sessions. The evidence is weaker for weight placement than for path length, because the weight effect did not recover in the decodable subjects of replication 1. Our power analysis for replication 1 assumed effects as large as, or half as large as, the original ones and overlooked how hard decoding across days is on that data set.
+
+\paragraph{Limitations.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Replication 2 uses executed movement and same-day testing. Both causes remain unconfirmed on new data for imagery across days.
+\item We tested one connectome, one reservoir model and one linear readout. Subnetworks of at most 2000 neurons cut many real paths, which may lengthen the measured distances.
+\item The path-length result holds at 500 and 1000 sensorimotor neurons. At 2000 it was absent in the discovery data and weak in replication 2 ($+1.1$\pp{}, $p=.049$, uncorrected).
+\item Central complex paths are already short (2.4 synapses), so our edit could shorten them only slightly. P4 is therefore not a strong test against path length in that region.
+\item About 1--2\pp{} of each gap remain unexplained in the discovery data.
+\item These reservoirs are not better decoders. On High-Gamma the random graph (65--69\%) is level with CSP+LDA (68\%).
+\item The results say nothing about how well the wiring serves the fly.
+\end{itemize}
+
+\section*{Data and code availability}
+Code, raw per-run results, protocols and analysis scripts are available at\\ \url{https://github.com/SXW823/connectome-eeg-reservoir}. All EEG data and the connectome are publicly available from the cited sources.
+
+\section*{Use of generative AI}
+This work made extensive use of a generative AI system (Claude, Anthropic). Under the author's direction it proposed experiments, wrote most of the code, ran the analyses and drafted the text. The author takes full responsibility for the content.
+
+\section*{Acknowledgements}
+The computations were performed using the University of Birmingham's BlueBEAR HPC service.
+
+\begin{thebibliography}{12}\small\setlength{\itemsep}{1pt}
+\bibitem{suarez2021} L. E. Su\'arez, B. A. Richards, G. Lajoie, B. Misic. Learning function from structure in neuromorphic networks. \emph{Nature Machine Intelligence} 3, 771--786, 2021. \href{https://doi.org/10.1038/s42256-021-00376-1}{doi:10.1038/s42256-021-00376-1}
+\bibitem{suarez2024} L. E. Su\'arez et al. Connectome-based reservoir computing with the conn2res toolbox. \emph{Nature Communications} 15, 656, 2024. \href{https://doi.org/10.1038/s41467-024-44900-4}{doi:10.1038/s41467-024-44900-4}
+\bibitem{mcallister2026} J. McAllister, C. Houghton, J. Wade, C. O'Donnell. Non-random brain connectome wiring enables robust and efficient neural network function under high sparsity. \emph{bioRxiv}, 2026. \href{https://doi.org/10.64898/2026.03.30.715411}{doi:10.64898/2026.03.30.715411}
+\bibitem{reimers2026} F. S. Reimers, O. H. Ramstad, A. Hubin, S. Nichele. Benchmarking the connectomes of \emph{Caenorhabditis elegans} within the reservoir computing framework. \href{https://arxiv.org/abs/2609.30508}{arXiv:2609.30508}, 2026.
+\bibitem{dhiman2026} N. Dhiman. Topological sensitivity in connectome-constrained neural networks. \href{https://arxiv.org/abs/2604.04033}{arXiv:2604.04033}, 2026.
+\bibitem{liu2026} Y. Liu. When does the real wiring win? Testing connectome structure--function claims against unmeasured physiology. \href{https://arxiv.org/abs/2611.14508}{arXiv:2611.14508}, 2026.
+\bibitem{kawai2019} Y. Kawai, J. Park, M. Asada. A small-world topology enhances the echo state property and signal propagation in reservoir computing. \emph{Neural Networks} 112, 15--23, 2019. \href{https://doi.org/10.1016/j.neunet.2019.01.002}{doi:10.1016/j.neunet.2019.01.002}
+\bibitem{park2026} G. Park. Null-model treatment of the sensory-motor boundary changes an evolutionary connectome comparison. \href{https://arxiv.org/abs/2609.39248}{arXiv:2609.39248}, 2026.
+\bibitem{berg2026} S. Berg et al. Sexual dimorphism in the complete connectome of the \emph{Drosophila} male central nervous system. \emph{Cell} 189(18), 5504--5526, 2026. \href{https://doi.org/10.1016/j.cell.2026.08.015}{doi:10.1016/j.cell.2026.08.015}
+\bibitem{tangermann2012} M. Tangermann et al. Review of the BCI Competition IV. \emph{Frontiers in Neuroscience} 6, 55, 2012. \href{https://doi.org/10.3389/fnins.2012.00055}{doi:10.3389/fnins.2012.00055}
+\bibitem{zhou2021} Q. Zhou et al. Relative power correlates with the decoding performance of motor imagery both across time and subjects. \emph{Frontiers in Human Neuroscience} 15, 701091, 2021. \href{https://doi.org/10.3389/fnhum.2021.701091}{doi:10.3389/fnhum.2021.701091}
+\bibitem{schirrmeister2017} R. T. Schirrmeister et al. Deep learning with convolutional neural networks for EEG decoding and visualization. \emph{Human Brain Mapping} 38(11), 5391--5420, 2017. \href{https://doi.org/10.1002/hbm.23730}{doi:10.1002/hbm.23730}
+\end{thebibliography}
+\end{document}

@@ -1,121 +1,69 @@
-# flyres: fly connectome reservoirs for EEG decoding and arm control
+# Why a fly connectome loses to random graphs as an EEG reservoir
 
-Does the wiring of a real fly brain help when it decodes human EEG? Studies so far found that a connectome-wired
-reservoir matches random wiring on accuracy, but some report advantages in robustness (pruning, overfitting,
-hyperparameter sensitivity) and wiring efficiency on synthetic tasks. This project tests whether those advantages
-hold on real, noisy motor-imagery EEG, and uses the decoder to drive a simulated arm.
+Code, raw results and frozen protocols for the paper in [`paper/`](paper/main.pdf) (Shixiang Wang, 2026).
 
-Main setting: EEG enters the network only through its sensory neurons, the readout sees only descending neurons,
-and only the last 15% of each trial. The signal has to travel through the wiring and be remembered, so
-the recurrent wiring matters (with no recurrence the readout is at chance).
+Subnetworks of the male *Drosophila* connectome (MaleCNS v1.0) serve as fixed echo state reservoirs that decode human EEG. They lose to degree-preserving
+random graphs. This repository edits the graph, one property at a time, to find out why.
 
 ```
-EEG (BCI IV 2a, 22 ch) -> CSP sources -> mu/beta log-envelopes (25 Hz)
-   -> fixed reservoir wired from the MaleCNS v1.0 connectome (sensory -> central -> descending neurons)
-   -> ridge readout -> 4 classes -> MuJoCo 2-link arm reaches one of 4 targets
+EEG -> CSP sources -> mu/beta envelopes (25 Hz) -> fixed reservoir (input neurons -> network -> readout neurons) -> ridge classifier, 4 classes
 ```
 
-## Hypotheses (each compared with matched null wirings at equal spectral radius)
+## Findings
 
-| | Claim | Measured by |
-|---|---|---|
-| H1 | Connectome wiring degrades more slowly when neurons are lesioned | accuracy vs. fraction pruned (random and by region) |
-| H2 | ... and when the EEG is noisy, has dead channels, or comes from a new session | accuracy vs. SNR / dropped channels; cross-session |
-| H3 | ... and is less sensitive to hyperparameters | spread of inner-CV accuracy over the tuning grid |
-| H4 | ... and reaches the same accuracy with less wiring | edges and total absolute weight (wiring cost) |
+| | Discovery: BCI IV 2a (9 subjects) | Replication 1: Zhou et al. (20) | Replication 2: High-Gamma (14) |
+|---|---|---|---|
+| Sensorimotor: random graph minus connectome | +8.6 points | +2.9 | +7.6 |
+| Sensorimotor: shorter input-to-readout paths minus control | **+6.5** | +1.7, not replicated | **+6.2**, replicated |
+| Central complex: random graph minus connectome | +5.0 | +1.1 | +2.9 |
+| Central complex: shuffled weights minus connectome | **+3.3** | +0.5, not replicated | **+2.0**, replicated |
 
-## Wirings
-
-All matched in neurons and edges; every wiring is tuned separately on the same grid (Liu 2026 shows that tuning only
-on the real wiring biases the comparison).
-
-- `connectome`: real MaleCNS synapse counts, signed by predicted transmitter (ACh +, GABA/Glu -)
-- `degree_preserving`: directed edge swaps keeping each neuron's in/out degree and sign
-- `shuffled_weights`: real edges, magnitudes permuted
-- `erdos_renyi`: random edges, same magnitudes and inhibitory fraction
-- `no_recurrence`: no recurrent weights (tests whether recurrence helps at all)
-- Baselines: CSP+LDA and EEGNet-8,2
+The tests were frozen before each replication, and both replications are always reported together. Most subjects of replication 1 decode near chance.
+Replication 2 uses executed movement and same-day testing. Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
 
 ## Quick start
 
 ```bash
-python -m venv ~/venvs/flyres && source ~/venvs/flyres/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -e ".[test]"
-pytest -q                                   # 7 tests on synthetic data
-scripts/download_connectome.sh data/malecns-v1.0
-python scripts/extract_subnets.py --data-dir data/malecns-v1.0      # 9 subnets, ~30 s
-python scripts/run_decoding.py --subjects 1 --subnet data/subnets/sensorimotor_1000 --seeds 0 --arm --out results/s1.csv
+pytest -q                                                            # synthetic data, about 10 s
+
+python scripts/analyze_exp12.py --runs bluebear_results_exp12 --out /tmp/exp12   # statistics of replication 2 from the raw results
+python paper/make_figure.py                                          # Figure 1
+
+scripts/download_connectome.sh data/malecns-v1.0                     # to run the experiments themselves
+python scripts/extract_subnets.py --data-dir data/malecns-v1.0
+python scripts/run_decoding.py --subjects 1 --subnet data/subnets/sensorimotor_1000 --norm fro --seeds 0 \
+    --wirings connectome degree_preserving hops_short hops_short_sham shuffled_weights --out results/s1.csv
 ```
 
-The EEG data downloads automatically through MOABB on first use (about 1.6 GB for 9 subjects; set `MNE_DATA`).
-On BlueBEAR (login node): `bash slurm/setup_bluebear.sh` once, then `ACCOUNT=<project-code> bash slurm/submit_all.sh`.
-
-## Experiment 6: few-shot and cross-subject
-
-Does the connectome help when labelled data are scarce? 6a trains on 5/10/20/40/72 trials per class from session 0
-(20 paired resamples per size) and tests on session 1. 6b trains on the other eight subjects (Euclidean-aligned),
-plus 0/5/10 target trials per class. No grid tuning on the few trials: each wiring borrows the most common
-full-data choice of the other subjects from experiments 4/5 (`configs/exp6_tuned_fro.csv`).
-
-```bash
-python scripts/run_fewshot.py --subjects 1 --subnet data/subnets/sensorimotor_1000 --out results/exp6/fewshot/sensorimotor_1000/s1.csv
-python scripts/run_loso.py    --subjects 1 --subnet data/subnets/sensorimotor_1000 --out results/exp6/loso/sensorimotor_1000/s1.csv
-ACCOUNT=<project-code> bash slurm/submit_exp6.sh       # BlueBEAR, 7 arrays x 9 subjects
-python scripts/analyze_exp6.py results/exp6 docs/results_exp6
-```
+BCI IV 2a downloads through MOABB on first use (about 1.6 GB). The other two data sets: `scripts/prepare_zhou2020.py`, `scripts/prepare_highgamma.py`.
 
 ## Layout
 
-- `flyres/connectome.py` loads MaleCNS and extracts subnets (sensorimotor pathway, mushroom body, central complex)
-- `flyres/nulls.py` null wirings
-- `flyres/esn.py` leaky echo state network, spectral-radius normalisation, lesions
-- `flyres/eeg.py` data loading, corruption, CSP, envelope features
-- `flyres/decoder.py` reservoir decoder and per-wiring tuning
-- `flyres/baselines.py` CSP+LDA, EEGNet
-- `flyres/fewshot.py` few-shot draws, borrowed hyperparameters, Euclidean alignment (experiment 6)
-- `flyres/arm.py` MuJoCo reaching
+| Path | Content |
+|---|---|
+| `flyres/` | the package: connectome loading, graph edits (`nulls.py`), reservoir (`esn.py`), EEG loaders and features, decoder and tuning |
+| `scripts/` | one runner per kind of experiment and one `analyze_exp*.py` per experiment |
+| `slurm/` | job scripts for a Slurm cluster (written for BlueBEAR; pass your own `ACCOUNT`) |
+| `docs/` | protocols and a report per experiment |
+| `bluebear_results_exp*/` | raw results, one CSV per subject and subnetwork |
+| `paper/` | LaTeX source, figure script and PDF |
 
-## Experiment 8: causal test of the dense core
+## Experiments
 
-`flyres/nulls.py` rewires only the connectome's dense core (`leading_core`: top 10% of neurons on the leading eigenvector) or only
-everything else: `core_shuffled`, `core_dissolved`, `core_dissolved_x5`, `core_removed`, `core_kept`, and the dose controls
-`sham_rewired` / `sham_rewired_x5`. Submit with `slurm/submit_exp8.sh`, analyse with `scripts/analyze_exp8.py` (its docstring lists the
-contrasts, fixed before the full run); graph effects of each manipulation: `docs/results_exp8/core_graph_stats.csv`.
+| | Question | Report |
+|---|---|---|
+| 4, 5 | Does the normalisation or reciprocity explain the deficit? No. | [`docs/results_exp4`](docs/results_exp4/README.md) |
+| 6 | Does the connectome help with few trials or across subjects? No. | [`docs/results_exp6`](docs/results_exp6/) |
+| 7 | Which graph and state statistics go with the deficit? | [`docs/results_exp7`](docs/results_exp7/README.md) |
+| 8 | Is the dense reciprocal core the cause? No. | [`docs/results_exp8`](docs/results_exp8/README.md) |
+| 9 | Is path length the cause? Largely, on the smaller sensorimotor subnetworks. | [`docs/results_exp9`](docs/results_exp9/README.md) |
+| 10 | What is left? Weight placement, on the central complex. | [`docs/results_exp10`](docs/results_exp10/README.md) |
+| 11 | Frozen replication 1: neither cause replicates. | [`protocol`](docs/exp11_protocol.md), [`docs/results_exp11`](docs/results_exp11/README.md) |
+| 12 | Frozen replication 2: both causes replicate. | [`protocol`](docs/exp12_protocol.md), [`docs/results_exp12`](docs/results_exp12/README.md) |
 
-Result: the core is not the cause (`docs/results_exp8/README.md`).
-
-## Experiment 9: is path length the cause?
-
-`hops_short` moves 4% of the edges to shorten the input -> readout paths; `hops_fixed` rewires 17-64% of them at (nearly) constant path
-length; `hops_short_sham` and `hops_free` are the matched dose controls. Submit with `slurm/submit_exp9.sh`, analyse with
-`scripts/analyze_exp9.py` (contrasts in its docstring); what each wiring does to the graph: `docs/results_exp9/hop_graph_stats.csv`.
-
-Result: path length explains most of the gap on the 500- and 1000-neuron sensorimotor subnets, but not at 2000 neurons and not on
-the central complex (`docs/results_exp9/README.md`).
-
-## Experiment 10: what is left of the gap
-
-Same edges with the weights shuffled per source (`weights_pre`), per target (`weights_post`) or made equal (`flat`,
-`degree_preserving_flat`), 4% of the edges turned into direct input -> readout synapses (`direct_short`), and shorter paths plus shuffled
-weights (`hops_short_shuffled`). `slurm/submit_exp10.sh`, `scripts/analyze_exp10.py`.
-
-Result: weight placement is the main factor on the central complex (`docs/results_exp10/README.md`). Overall conclusions of experiments
-7-10: `docs/mechanism_summary.md`.
-
-## Experiment 11: frozen replication
-
-The two main findings are tested on a second data set (Zhou et al. 2021, 20 subjects) with tests, thresholds and settings fixed beforehand:
-`docs/exp11_protocol.md`. Data: `scripts/prepare_zhou2020.py`; runs: `slurm/submit_exp11.sh`; verdict: `scripts/analyze_exp11.py`.
-
-Result: the deficit replicated in both regions, the two explanations did not. Most subjects of this data set decode near chance
-(`docs/results_exp11/README.md`).
-
-## Experiment 12: second frozen replication
-
-The same tests on the High-Gamma Dataset with a decodability gate fixed beforehand: `docs/exp12_protocol.md`. Data: `scripts/prepare_highgamma.py`;
-runs: `slurm/submit_exp12.sh`; verdict: `scripts/analyze_exp12.py`.
-
-Result: both explanations replicated on this data set (`docs/results_exp12/README.md`). Experiments 11 and 12 are always reported together.
+Experiments 1-3 were pilots (`docs/results_20261220/`); some notes there describe an earlier setting. Cluster logs are not included.
 
 ## Data sources
 
@@ -123,3 +71,8 @@ Result: both explanations replicated on this data set (`docs/results_exp12/READM
 - BCI Competition IV 2a (Graz), via MOABB `BNCI2014_001`
 - Zhou et al. 2021, seven-session motor imagery (Zenodo 18988317, CC-BY 4.0)
 - High-Gamma Dataset, Schirrmeister et al. 2017 (GIN robintibor/high-gamma-dataset, CC-BY 4.0)
+
+## Licence and use of AI
+
+Code: MIT ([`LICENSE`](LICENSE)). Paper, documentation and results: CC BY 4.0 ([`LICENSE-CC-BY-4.0.md`](LICENSE-CC-BY-4.0.md)). To cite, see
+[`CITATION.cff`](CITATION.cff). Most of the code and the first draft of the text were written with a generative AI system (Claude, Anthropic) under the author's direction.

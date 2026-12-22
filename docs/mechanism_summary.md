@@ -2,8 +2,8 @@
 
 **Replication status (experiments 11 and 12, tests frozen beforehand):** the deficit replicated on both further data sets. The two causes below replicated on the
 High-Gamma Dataset (14 subjects, all decodable; paths close 78% of the sensorimotor gap, weight placement 67% of the central-complex gap) and did not
-on Zhou et al. 2021 (20 subjects, most near chance across days). They hold where the signal can be decoded; that this is the reason for the
-difference is likely but not proven. The table below gives the original numbers.
+on Zhou et al. 2021 (20 subjects, most near chance across days). Low decodability is the likely reason for the
+difference but not proven; the weight-placement effect stayed small even in the more decodable half of Zhou et al. The table below gives the original numbers.
 
 Setting: MaleCNS subnets as fixed tanh echo state reservoirs, BCI IV 2a four-class motor imagery, 9 subjects, linear readout from the
 output neurons at the end of the trial, every wiring tuned with the same grid. The reference is the degree-preserving random graph.

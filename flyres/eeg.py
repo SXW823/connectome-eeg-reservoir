@@ -25,6 +25,61 @@ def load_bci2a(subject: int, tmin: float = 0.5, tmax: float = 3.5):
     return X.astype(np.float64), y, np.asarray(meta["session"], dtype=object), classes
 
 
+ZHOU_URL = "https://zenodo.org/records/18988317/files/S{:02d}.zip"
+ZHOU_CODES = {771: 0, 769: 1, 780: 2, 770: 3}  # feet, left hand, rest, right hand (alphabetical, as in load_bci2a)
+
+
+def prepare_zhou2020(subject: int, root="data/zhou2020", tmin: float = 0.5, tmax: float = 3.5) -> str:
+    """Download one subject of Zhou et al. 2021 (CC-BY 4.0; 20 subjects, imagery of left hand, right hand, feet, and rest)
+    and save the epochs of the first two sessions, processed like load_bci2a: 4-40 Hz, 0.5-3.5 s after the cue, 250 Hz.
+    Subjects 1-12 have 41 EEG channels, 13-20 have 26 (the EOG columns that follow are dropped)."""
+    import io
+    import urllib.request
+    import zipfile
+    from pathlib import Path
+
+    import mne
+
+    out = Path(root) / f"s{subject}.npz"
+    if out.exists():
+        return str(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    raw_zip = out.parent / f"S{subject:02d}.zip"
+    if not raw_zip.exists():
+        tmp = raw_zip.with_suffix(".part")
+        urllib.request.urlretrieve(ZHOU_URL.format(subject), tmp)
+        tmp.rename(raw_zip)
+    n_eeg = 41 if subject <= 12 else 26
+    Xs, ys, ss = [], [], []
+    with zipfile.ZipFile(raw_zip) as z:
+        files = sorted(n for n in z.namelist() if n.endswith(".npz"))
+        folders = sorted({str(Path(n).parent) for n in files})
+        for k, folder in enumerate(folders[:2]):
+            for name in (n for n in files if str(Path(n).parent) == folder):
+                with np.load(io.BytesIO(z.read(name)), allow_pickle=False) as d:
+                    sig, marks, fs = d["signal"][:, :n_eeg].T.astype(float), d["MarkOnSignal"], float(np.ravel(d["SampleRate"])[0])
+                if np.abs(sig).max() > 1e-3:  # stored in microvolts
+                    sig = sig * 1e-6
+                raw = mne.io.RawArray(sig, mne.create_info(n_eeg, fs, "eeg"), verbose="ERROR")
+                raw.filter(4, 40, method="iir", verbose="ERROR")
+                ev = np.array([[int(t), 0, ZHOU_CODES[int(c)] + 1] for t, c in marks if int(c) in ZHOU_CODES])
+                ep = mne.Epochs(raw, ev, tmin=tmin, tmax=tmax, baseline=None, proj=False, preload=True, verbose="ERROR")
+                ep.resample(SFREQ, verbose="ERROR")
+                Xs.append(ep.get_data(copy=False)); ys.append(ep.events[:, 2] - 1); ss += [f"{k}"] * len(ep)
+    np.savez(out, X=np.concatenate(Xs).astype(np.float32), y=np.concatenate(ys), session=np.array(ss),
+             folders=np.array(folders[:2]))
+    return str(out)
+
+
+def load_zhou2020(subject: int, root="data/zhou2020"):
+    """Same return values as load_bci2a. Session '0' is for training and '1' for testing."""
+    with np.load(prepare_zhou2020(subject, root), allow_pickle=False) as d:
+        return d["X"].astype(np.float64), d["y"], d["session"].astype(object), ["feet", "left_hand", "rest", "right_hand"]
+
+
+LOADERS = {"bci2a": load_bci2a, "zhou2020": load_zhou2020}
+
+
 def synthetic_mi(n_trials: int = 288, n_ch: int = 22, n_samples: int = 750, n_classes: int = 4, snr: float = 0.5,
                  seed: int = 0):
     """Synthetic motor-imagery-like data for tests: class-specific mu/beta power changes on channel subsets."""

@@ -82,7 +82,36 @@ everything else: `core_shuffled`, `core_dissolved`, `core_dissolved_x5`, `core_r
 `sham_rewired` / `sham_rewired_x5`. Submit with `slurm/submit_exp8.sh`, analyse with `scripts/analyze_exp8.py` (its docstring lists the
 contrasts, fixed before the full run); graph effects of each manipulation: `docs/results_exp8/core_graph_stats.csv`.
 
+Result: the core is not the cause (`docs/results_exp8/README.md`).
+
+## Experiment 9: is path length the cause?
+
+`hops_short` moves 4% of the edges to shorten the input -> readout paths; `hops_fixed` rewires 17-64% of them at (nearly) constant path
+length; `hops_short_sham` and `hops_free` are the matched dose controls. Submit with `slurm/submit_exp9.sh`, analyse with
+`scripts/analyze_exp9.py` (contrasts in its docstring); what each wiring does to the graph: `docs/results_exp9/hop_graph_stats.csv`.
+
+Result: path length explains most of the gap on the 500- and 1000-neuron sensorimotor subnets, but not at 2000 neurons and not on
+the central complex (`docs/results_exp9/README.md`).
+
+## Experiment 10: what is left of the gap
+
+Same edges with the weights shuffled per source (`weights_pre`), per target (`weights_post`) or made equal (`flat`,
+`degree_preserving_flat`), 4% of the edges turned into direct input -> readout synapses (`direct_short`), and shorter paths plus shuffled
+weights (`hops_short_shuffled`). `slurm/submit_exp10.sh`, `scripts/analyze_exp10.py`.
+
+Result: weight placement is the main factor on the central complex (`docs/results_exp10/README.md`). Overall conclusions of experiments
+7-10: `docs/mechanism_summary.md`.
+
+## Experiment 11: frozen replication
+
+The two main findings are tested on a second data set (Zhou et al. 2021, 20 subjects) with tests, thresholds and settings fixed beforehand:
+`docs/exp11_protocol.md`. Data: `scripts/prepare_zhou2020.py`; runs: `slurm/submit_exp11.sh`; verdict: `scripts/analyze_exp11.py`.
+
+Result: the deficit replicated in both regions, the two explanations did not. Most subjects of this data set decode near chance
+(`docs/results_exp11/README.md`).
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`
 - BCI Competition IV 2a (Graz), via MOABB `BNCI2014_001`
+- Zhou et al. 2021, seven-session motor imagery (Zenodo 18988317, CC-BY 4.0)

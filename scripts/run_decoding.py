@@ -16,7 +16,7 @@ import pandas as pd
 
 from flyres.connectome import Subnet, cell_groups
 from flyres.decoder import DEFAULT_GRID, ReservoirDecoder, tune
-from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, add_surrogate_noise, band_envelopes, drop_channels, load_bci2a
+from flyres.eeg import CSPProjector, Standardizer, add_gaussian_noise, add_surrogate_noise, band_envelopes, drop_channels, LOADERS
 from flyres.nulls import make_wiring
 
 CORRUPTIONS = [("clean", None),
@@ -38,6 +38,7 @@ def corrupt(X, spec, seed):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--subjects", type=int, nargs="+", default=list(range(1, 10)))
+    p.add_argument("--dataset", default="bci2a", choices=sorted(LOADERS))
     p.add_argument("--subnet", required=True)
     p.add_argument("--wirings", nargs="+",
                    default=["connectome", "degree_preserving", "shuffled_weights", "erdos_renyi", "no_recurrence"])
@@ -71,7 +72,7 @@ def main():
     rows = []
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     for s in a.subjects:
-        X, y, sess, classes = load_bci2a(s)
+        X, y, sess, classes = LOADERS[a.dataset](s)
         tr, te = sess == sess.min(), sess != sess.min()
         Xtr, ytr, Xte, yte = X[tr], y[tr], X[te], y[te]
         for seed in a.seeds:
@@ -90,7 +91,7 @@ def main():
             st = Standardizer().fit(feat(Xs))
             Ftr = st.transform(feat(Xs))
             Fte = {name: st.transform(feat(Xc)) for name, Xc in Xte_c.items()}
-            base = dict(subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input,
+            base = dict(dataset=a.dataset, subject=s, seed=seed, n_train=len(ys), subnet=sub.name, readout=a.readout, feature=a.feature, input=a.input,
                         norm=a.norm, kwta=a.kwta, tag=a.tag)
             for w in a.wirings:
                 t0 = time.time()

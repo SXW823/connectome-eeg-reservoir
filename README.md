@@ -90,6 +90,9 @@ Result: the core is not the cause (`docs/results_exp8/README.md`).
 length; `hops_short_sham` and `hops_free` are the matched dose controls. Submit with `slurm/submit_exp9.sh`, analyse with
 `scripts/analyze_exp9.py` (contrasts in its docstring); what each wiring does to the graph: `docs/results_exp9/hop_graph_stats.csv`.
 
+Result: path length explains most of the gap on the 500- and 1000-neuron sensorimotor subnets, but not at 2000 neurons and not on
+the central complex (`docs/results_exp9/README.md`).
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`

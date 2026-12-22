@@ -27,7 +27,8 @@ Replication 2 uses executed movement and same-day testing.
 
 Two design choices were checked afterwards (experiment 13). The sensorimotor result is the same whether glutamate is counted as inhibitory (main setting) or
 excitatory. The central complex result is fragile: with excitatory glutamate no clear deficit remains (+0.3 points), and when no readout neuron receives EEG
-directly the gap shrinks (+2.4 and +2.1) and shuffling the weights gains 1.0 point, significant on High-Gamma only. Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
+directly the gap shrinks (+2.4 and +2.1) and shuffling the weights gains 1.0 point, significant on High-Gamma only. The gain from shuffling also
+halves (3.2 to 1.5 points, 500 neurons) when CSP is refitted inside every tuning fold; the sensorimotor results do not change ([`docs/csp_folds`](docs/csp_folds/README.md)). Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
 
 ## Quick start
 

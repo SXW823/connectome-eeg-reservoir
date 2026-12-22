@@ -1,6 +1,6 @@
 # Experiment 4 (BlueBEAR, 2026-12-20/21)
 
-Raw CSVs: branch `claude/project-thread-jvr4c2`, folder `bluebear_results_exp4/` (162 tasks, all completed).
+Raw CSVs: folder `bluebear_results_exp4/` (162 tasks, all completed).
 Reproduce: `python scripts/analyze_exp4.py bluebear_results_exp4 docs/results_exp4`.
 Setting as in step 3 (output-neuron readout, last 15% of trial, 9 subjects x 5 seeds), rho grid 0.2-3.2,
 two normalisations (spectral radius; Frobenius ||W||_F/sqrt(n)), 3 regions x 500/1000/2000 neurons.

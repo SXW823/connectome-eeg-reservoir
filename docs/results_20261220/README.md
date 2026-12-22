@@ -1,7 +1,7 @@
 # BlueBEAR batch, 2026-12-20
 
-Raw CSVs: branch `results/bluebear-20261220`, folder `bluebear_results/`. Reproduce this folder with
-`python scripts/analyze_results.py bluebear_results docs/results_20261220` on that branch.
+The raw CSVs of this pilot are not part of this repository. This folder was made with
+`python scripts/analyze_results.py bluebear_results docs/results_20261220`.
 Setting: 1000-neuron subnets, readout from output neurons over the last 15% of each trial, 9 subjects x 5 seeds,
 each wiring tuned separately on the same grid. Statistics: seed-averaged per subject, paired Wilcoxon over 9 subjects,
 Holm-corrected.

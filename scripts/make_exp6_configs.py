@@ -3,7 +3,7 @@ subnet x wiring) into configs/exp6_tuned_<norm>.csv. run_fewshot.py and run_loso
 each target subject gets the most common choice of the other eight subjects.
 
   python scripts/make_exp6_configs.py bluebear_results_exp4 --norm fro
-expects <root>/exp{4,5}_<norm>/decoding/<subnet>/s*.csv (branch claude/project-thread-jvr4c2).
+expects <root>/exp{4,5}_<norm>/decoding/<subnet>/s*.csv.
 """
 import argparse
 from pathlib import Path

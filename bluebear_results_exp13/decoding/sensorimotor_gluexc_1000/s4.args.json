@@ -1,0 +1,45 @@
+{
+  "subjects": [
+    4
+  ],
+  "dataset": "bci2a",
+  "subnet": "data/subnets/sensorimotor_gluexc_1000",
+  "wirings": [
+    "connectome",
+    "degree_preserving",
+    "hops_short",
+    "hops_short_sham"
+  ],
+  "readout": "output",
+  "feature": "final",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "baselines": [],
+  "eegnet_epochs": 300,
+  "n_train": 0,
+  "input": "csp",
+  "arm": true,
+  "rho": [
+    0.2,
+    0.3,
+    0.5,
+    0.8,
+    0.95,
+    1.1,
+    1.3,
+    1.6,
+    2.0,
+    2.5,
+    3.2
+  ],
+  "norm": "fro",
+  "kwta": 0.0,
+  "kwta_group": "Kenyon_Cell",
+  "tag": "",
+  "out": "results/exp13/decoding/sensorimotor_gluexc_1000/s4.csv"
+}

@@ -19,7 +19,11 @@ EEG -> CSP sources -> mu/beta envelopes (25 Hz) -> fixed reservoir (input neuron
 | Central complex: shuffled weights minus connectome | **+3.3** | +0.5, not replicated | **+2.0**, replicated |
 
 The tests were frozen before each replication, and both replications are always reported together. Most subjects of replication 1 decode near chance.
-Replication 2 uses executed movement and same-day testing. Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
+Replication 2 uses executed movement and same-day testing.
+
+Two design choices were checked afterwards (experiment 13). The sensorimotor result is the same whether glutamate is counted as inhibitory (main setting) or
+excitatory. The central complex result is fragile: with excitatory glutamate no clear deficit remains (+0.3 points), and when no readout neuron receives EEG
+directly the gap shrinks (+2.4 and +2.1) and shuffling the weights gains 1.0 point, significant on High-Gamma only. Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
 
 ## Quick start
 
@@ -62,6 +66,7 @@ BCI IV 2a downloads through MOABB on first use (about 1.6 GB). The other two dat
 | 10 | What is left? Weight placement, on the central complex. | [`docs/results_exp10`](docs/results_exp10/README.md) |
 | 11 | Frozen replication 1: neither cause replicates. | [`protocol`](docs/exp11_protocol.md), [`docs/results_exp11`](docs/results_exp11/README.md) |
 | 12 | Frozen replication 2: both causes replicate. | [`protocol`](docs/exp12_protocol.md), [`docs/results_exp12`](docs/results_exp12/README.md) |
+| 13 | Do the claims depend on input/readout overlap or the sign of glutamate? Sensorimotor: no (sign). Central complex: largely. | [`protocol`](docs/exp13_protocol.md), [`docs/results_exp13`](docs/results_exp13/README.md) |
 
 Experiments 1-3 were pilots (`docs/results_20261220/`); some notes there describe an earlier setting. Cluster logs are not included.
 

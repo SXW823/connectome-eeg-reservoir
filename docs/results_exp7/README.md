@@ -1,5 +1,8 @@
 # Experiment 7: mechanism of the connectome-vs-null gap (BlueBEAR, 2026-12-21)
 
+> **Update (experiment 8):** the causal test does not support the dense-core explanation in section 3. Keeping the core and rewiring
+> the rest recovers 79-92% of the gap. See `docs/results_exp8/README.md`.
+
 Raw CSVs and logs: `bluebear_results_exp7/` (234/234 tasks, jobs 65278233-60, no failures). Graph statistics were
 computed in the cloud (`graph_mechanism.csv`, 18 subnets x 3 seeds). Reproduce:
 `python scripts/analyze_exp7.py --exp45 <exp4/5 raw CSVs> --exp7 bluebear_results_exp7 --out docs/results_exp7`.

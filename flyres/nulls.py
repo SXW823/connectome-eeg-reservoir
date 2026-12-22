@@ -5,8 +5,13 @@ wherever the null keeps neuron identity.
 """
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+from .esn import spectral_radius
 
 
 def _coo(W: sp.spmatrix):
@@ -196,6 +201,143 @@ def remove_group(W: sp.spmatrix, seed: int = 0, groups=None, group: str = "APL")
     return out
 
 
+def leading_core(W: sp.spmatrix, frac: float = 0.1) -> np.ndarray:
+    """Boolean mask of the dense core: the `frac` of neurons with the most mass on the eigenvector of the
+    eigenvalue with the largest modulus (same definition as scripts/run_dynamics.py static_stats).
+    Always compute it on the connectome and reuse that neuron set for every wiring."""
+    n = W.shape[0]
+    if n <= 600:
+        ev, V = np.linalg.eig(sp.csr_matrix(W).toarray())
+    else:  # fixed start vector, so the set is the same in every run
+        ev, V = spla.eigs(sp.csr_matrix(W, dtype=np.float64), k=6, which="LM", v0=np.ones(n), maxiter=20000)
+    v = np.abs(V[:, np.argmax(np.abs(ev))]) ** 2
+    core = np.zeros(n, bool)
+    core[np.argsort(-v, kind="stable")[: max(2, int(n * frac))]] = True
+    return core
+
+
+def _swap(post, pre, pairs, existing, allowed, max_done=None, once=False):
+    """Try the double-edge swaps (j->i, l->k) -> (j->k, l->i) listed in `pairs`, in place. `allowed(i, j, k, l)`
+    can veto a swap; `once` moves every edge at most one time. Returns the number of swaps made."""
+    done, used = 0, set()
+    for a, b in pairs:
+        if max_done is not None and done >= max_done:
+            break
+        if a == b or (once and (a in used or b in used)):
+            continue
+        i, j, k, l = post[a], pre[a], post[b], pre[b]
+        if i == k or j == l or j == k or l == i or (k, j) in existing or (i, l) in existing or not allowed(i, j, k, l):
+            continue
+        existing.discard((i, j)); existing.discard((k, l))
+        existing.add((k, j)); existing.add((i, l))
+        post[a], post[b] = k, i
+        if once:
+            used.update((a, b))
+        done += 1
+    return done
+
+
+def _finish(w, post, pre, shape, done):
+    out = sp.csr_matrix((w, (post, pre)), shape=shape)
+    out.sort_indices()
+    out.swaps_done = done  # type: ignore[attr-defined]
+    return out
+
+
+def core_shuffled(W: sp.spmatrix, seed: int = 0, core=None, swaps_per_edge: int = 10) -> sp.csr_matrix:
+    """Rewire only the core->core edges among themselves. The core stays exactly as dense; only who connects to
+    whom inside it (and most of its excess reciprocity) is randomised."""
+    core = leading_core(W) if core is None else core
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    cc = np.flatnonzero(core[post] & core[pre])
+    ex = set(zip(post.tolist(), pre.tolist()))
+    done = _swap(post, pre, rng.choice(cc, (swaps_per_edge * len(cc), 2)), ex, lambda i, j, k, l: True)
+    return _finish(w, post, pre, shape, done)
+
+
+def _edges_within(W, core) -> int:
+    return int(sp.csr_matrix(W != 0)[core][:, core].sum())
+
+
+def _io_veto(io, n):
+    """No swap may add or remove a direct input -> readout synapse, so shortcuts are not confounded with the core."""
+    if io is None:
+        raise ValueError("this wiring needs io=(input_idx, output_idx)")
+    inp, out = np.zeros(n, bool), np.zeros(n, bool)
+    inp[np.asarray(io[0], int)] = True; out[np.asarray(io[1], int)] = True
+    direct = lambda post, pre: out[post] and inp[pre]
+    return lambda i, j, k, l: not (direct(i, j) or direct(k, l) or direct(k, j) or direct(i, l))
+
+
+def core_dissolved(W: sp.spmatrix, seed: int = 0, io=None, rounds: int = 1) -> sp.csr_matrix:
+    """Remove the core's excess density and nothing else: a core->core edge and a rest->rest edge are swapped into a
+    core->rest and a rest->core edge, until the core holds as many internal edges as in the degree-preserving null
+    of the same seed. In- and out-degrees are kept, so all four core/rest block counts then equal that null's,
+    and direct input -> readout synapses are left alone.
+
+    rounds > 1 repeats this on the leading core of the matrix obtained so far, because a connectome subnet has
+    further dense groups that take over the spectral radius once the first one is gone."""
+    rng = np.random.default_rng(seed)
+    dp = degree_preserving(W, seed=seed)
+    ok = _io_veto(io, W.shape[0])
+    M, total, union = sp.csr_matrix(W), 0, np.zeros(W.shape[0], bool)
+    for _ in range(rounds):
+        core = leading_core(M)
+        union |= core
+        n_swap = max(0, _edges_within(M, core) - _edges_within(dp, core))
+        post, pre, w, shape = _coo(M)
+        cc = np.flatnonzero(core[post] & core[pre]); rr = np.flatnonzero(~core[post] & ~core[pre])
+        ex = set(zip(post.tolist(), pre.tolist()))
+        pairs = np.stack([rng.choice(cc, 60 * len(cc)), rng.choice(rr, 60 * len(cc))], 1)
+        done = _swap(post, pre, pairs, ex, ok, max_done=n_swap, once=True)
+        if done < n_swap:
+            raise RuntimeError(f"core_dissolved made only {done} of {n_swap} swaps")
+        total += done
+        M = _finish(w, post, pre, shape, total)
+    M.cores = union  # type: ignore[attr-defined]
+    return M
+
+
+def sham_rewired(W: sp.spmatrix, seed: int = 0, io=None, rounds: int = 1) -> sp.csr_matrix:
+    """Dose control for `core_dissolved` with the same seed and rounds: as many degree-preserving swaps, but only on
+    edges outside the core (the union of the cores if rounds > 1) and without changing any core/rest block count."""
+    rng = np.random.default_rng(seed)
+    ref = core_dissolved(W, seed=seed, io=io, rounds=rounds)
+    core, n_swap = ref.cores, ref.swaps_done
+    ok = _io_veto(io, W.shape[0])
+    post, pre, w, shape = _coo(W)
+    other = np.flatnonzero(~(core[post] & core[pre]))
+    ex = set(zip(post.tolist(), pre.tolist()))
+    # block counts are unchanged if the two edges share the group of their targets or of their sources
+    same = lambda i, j, k, l: (core[i] == core[k] or core[j] == core[l]) and ok(i, j, k, l)
+    done = _swap(post, pre, rng.choice(other, (60 * max(n_swap, 1), 2)), ex, same, max_done=n_swap, once=True)
+    if done < n_swap:
+        raise RuntimeError(f"sham_rewired made only {done} of {n_swap} swaps")
+    return _finish(w, post, pre, shape, done)
+
+
+def core_kept(W: sp.spmatrix, seed: int = 0, core=None, swaps_per_edge: int = 10) -> sp.csr_matrix:
+    """Keep every core->core edge and rewire all others (degree-preserving; no swap may add a core->core edge)."""
+    core = leading_core(W) if core is None else core
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    other = np.flatnonzero(~(core[post] & core[pre]))
+    ex = set(zip(post.tolist(), pre.tolist()))
+    ok = lambda i, j, k, l: not (core[k] and core[j]) and not (core[i] and core[l])
+    done = _swap(post, pre, rng.choice(other, (swaps_per_edge * len(other), 2)), ex, ok)
+    return _finish(w, post, pre, shape, done)
+
+
+def core_removed(W: sp.spmatrix, seed: int = 0, core=None) -> sp.csr_matrix:
+    """No rewiring: delete the core->core synapses. (Shrinking them by a factor until the spectral radius matches the
+    degree-preserving null is not possible: even at factor 0 the radius stays larger, see core_graph_stats.)"""
+    core = leading_core(W) if core is None else core
+    post, pre, w, shape = _coo(W)
+    keep = ~(core[post] & core[pre])
+    return _finish(w[keep], post[keep], pre[keep], shape, 0)
+
+
 NULLS = {
     "connectome": lambda W, seed=0: sp.csr_matrix(W),
     "degree_preserving": degree_preserving,
@@ -205,14 +347,24 @@ NULLS = {
     "no_recurrence": no_recurrence,
     "pn_kc_random": block_rewire,
     "no_apl": remove_group,
+    "core_shuffled": core_shuffled,
+    "core_dissolved": core_dissolved,
+    "core_kept": core_kept,
+    "core_removed": core_removed,
+    "sham_rewired": sham_rewired,
+    "core_dissolved_x5": partial(core_dissolved, rounds=5),
+    "sham_rewired_x5": partial(sham_rewired, rounds=5),
 }
+IO_NULLS = {"core_dissolved", "sham_rewired", "core_dissolved_x5", "sham_rewired_x5"}
 GROUP_NULLS = {"pn_kc_random", "no_apl"}
 
 
-def make_wiring(kind: str, W: sp.spmatrix, seed: int = 0, groups=None) -> sp.csr_matrix:
-    """groups (one label per neuron, see connectome.cell_groups) is needed only by the circuit nulls."""
+def make_wiring(kind: str, W: sp.spmatrix, seed: int = 0, groups=None, io=None) -> sp.csr_matrix:
+    """io = (input_idx, output_idx) is needed only by IO_NULLS. groups (one label per neuron, see connectome.cell_groups) is needed only by the circuit nulls."""
     if kind not in NULLS:
         raise KeyError(f"unknown wiring {kind!r}; choose from {list(NULLS)}")
     if kind in GROUP_NULLS:
         return NULLS[kind](W, seed=seed, groups=groups)
+    if kind in IO_NULLS:
+        return NULLS[kind](W, seed=seed, io=io)
     return NULLS[kind](W, seed=seed)

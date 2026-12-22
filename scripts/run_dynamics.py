@@ -88,10 +88,11 @@ def memory_capacity(W, sub, cfg, norm, seed):
     return out
 
 
-def tuned_table(root, subnet, subject, norm):
-    frames = [pd.read_csv(f) for f in Path(root).glob(f"exp[45]_{norm}/decoding/{subnet}/s{subject}.csv")]
+def tuned_table(root, subnet, subject, norm, folders=None):
+    folders = folders or [f"exp4_{norm}", f"exp5_{norm}"]
+    frames = [pd.read_csv(f) for d in folders for f in Path(root).glob(f"{d}/decoding/{subnet}/s{subject}.csv")]
     if not frames:
-        raise FileNotFoundError(f"no exp4/5 results for {subnet} subject {subject} under {root}")
+        raise FileNotFoundError(f"no tuning results for {subnet} subject {subject} under {root} in {folders}")
     d = pd.concat(frames)
     d = d[(d.model == "reservoir") & (d.corruption == "clean")]
     return d.set_index(["seed", "wiring"])[["rho", "leak", "input_scale"]]
@@ -107,6 +108,8 @@ def main():
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--norm", default="fro", choices=["radius", "fro"])
     p.add_argument("--tuned-root", default="results", help="folder holding exp4_<norm>/ and exp5_<norm>/")
+    p.add_argument("--tuned-folders", nargs="+", default=None,
+                   help="result folders under --tuned-root to read tuned configs from (default: exp4_<norm> exp5_<norm>)")
     p.add_argument("--max-trials", type=int, default=288, help="session-0 trials used for the state statistics")
     p.add_argument("--out", required=True)
     a = p.parse_args()
@@ -121,14 +124,14 @@ def main():
         proj = CSPProjector().fit(X[tr], y[tr])
         F = band_envelopes(proj.transform(X[tr]))
         Ftr = Standardizer().fit(F).transform(F)[: a.max_trials]
-        table = tuned_table(a.tuned_root, sub.name, s, a.norm)
+        table = tuned_table(a.tuned_root, sub.name, s, a.norm, a.tuned_folders)
         for seed in a.seeds:
             for w in a.wirings:
                 if (seed, w) not in table.index:
                     print("no tuned config for", s, seed, w, flush=True)
                     continue
                 cfg = table.loc[(seed, w)].to_dict()
-                W = make_wiring(w, sub.W, seed=seed, groups=groups)
+                W = make_wiring(w, sub.W, seed=seed, groups=groups, io=(sub.input_idx, sub.output_idx))
                 key = (w, seed if w != "connectome" else 0)
                 if key not in static_cache:
                     static_cache[key] = static_stats(sp.csr_matrix(W))

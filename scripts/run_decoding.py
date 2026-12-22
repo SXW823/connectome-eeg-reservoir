@@ -94,7 +94,7 @@ def main():
                         norm=a.norm, kwta=a.kwta, tag=a.tag)
             for w in a.wirings:
                 t0 = time.time()
-                W = make_wiring(w, sub.W, seed=seed, groups=groups)
+                W = make_wiring(w, sub.W, seed=seed, groups=groups, io=(sub.input_idx, sub.output_idx))
                 cfg, grid_rows = tune(W, sub.input_idx, sub.output_idx, Ftr, ys, readout=a.readout, feature=a.feature, seed=seed,
                             norm=a.norm, grid=grid, kwta=a.kwta, kwta_idx=kwta_idx)
                 dec = ReservoirDecoder(W, sub.input_idx, sub.output_idx, Ftr.shape[-1], cfg, seed=seed,

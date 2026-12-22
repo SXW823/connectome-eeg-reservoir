@@ -1,4 +1,4 @@
-"""Figure 1 of the paper, computed from the raw per-run results.  python paper/make_figure.py"""
+"""Figure 1 of the paper, computed from the raw per-run results of experiment 14.  python paper/make_figure.py"""
 import sys
 from pathlib import Path
 
@@ -12,9 +12,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from analyze_exp8 import boot  # noqa: E402
 from analyze_exp11 import CX, GAPS, PRIMARY, SM, load  # noqa: E402
 
-SETS = [("BCI IV 2a, n = 9 (discovery)", ["bluebear_results_exp4/exp4_fro", "bluebear_results_exp9", "bluebear_results_exp10"], "#9dbfe8", "o"),
-        ("Zhou et al., n = 20 (replication 1)", ["bluebear_results_exp11"], "#8c8c86", "s"),
-        ("High-Gamma, n = 14 (replication 2)", ["bluebear_results_exp12"], "#1f66c1", "D")]
+SETS = [("BCI IV 2a, n = 9 (discovery)", ["bluebear_results_exp14/bci2a"], "#9dbfe8", "o"),
+        ("Zhou et al., n = 20 (replication 1)", ["bluebear_results_exp14/zhou2020"], "#8c8c86", "s"),
+        ("High-Gamma, n = 14 (replication 2)", ["bluebear_results_exp14/highgamma"], "#1f66c1", "D")]
 ROWS = [("G_SM", "Deficit: random graph − connectome"), ("P1", "P1: shorter paths − control"), ("P3", "P3: shorter paths − shuffled weights"),
         ("G_CX", "Deficit: random graph − connectome"), ("P2", "P2: shuffled weights − connectome"), ("P4", "P4: shuffled weights − shorter paths")]
 DEF = {t[0]: t[1:4] for t in GAPS + [p[:4] for p in PRIMARY]}

@@ -17,18 +17,21 @@ I made this repository to save later researchers time and to give them a referen
 
 | | Discovery: BCI IV 2a (9 subjects) | Replication 1: Zhou et al. (20) | Replication 2: High-Gamma (14) |
 |---|---|---|---|
-| Sensorimotor: random graph minus connectome | +8.6 points | +2.9 | +7.6 |
-| Sensorimotor: shorter input-to-readout paths minus control | **+6.5** | +1.7, not replicated | **+6.2**, replicated |
-| Central complex: random graph minus connectome | +5.0 | +1.1 | +2.9 |
-| Central complex: shuffled weights minus connectome | **+3.3** | +0.5, not replicated | **+2.0**, replicated |
+| Sensorimotor: random graph minus connectome | +7.8 points | +3.1 | +7.5 |
+| Sensorimotor: shorter input-to-readout paths minus control | **+6.2** | +1.9, not replicated | **+6.2**, replicated |
+| Central complex: random graph minus connectome | +4.4 | +0.9 | +3.7 |
+| Central complex: shuffled weights minus connectome | **+2.7** | +0.7, not replicated | **+2.2**, replicated |
+
+These numbers come from experiment 14, in which the spatial filters (CSP) are refitted inside every tuning fold. Experiments 4-13 fitted them before the folds were
+split; no test data were involved, and every verdict is the same with both ([`docs/results_exp14`](docs/results_exp14/README.md)).
 
 The tests were frozen before each replication, and both replications are always reported together. Most subjects of replication 1 decode near chance.
 Replication 2 uses executed movement and same-day testing.
 
 Two design choices were checked afterwards (experiment 13). The sensorimotor result is the same whether glutamate is counted as inhibitory (main setting) or
 excitatory. The central complex result is fragile: with excitatory glutamate no clear deficit remains (+0.3 points), and when no readout neuron receives EEG
-directly the gap shrinks (+2.4 and +2.1) and shuffling the weights gains 1.0 point, significant on High-Gamma only. The gain from shuffling also
-halves (3.2 to 1.5 points, 500 neurons) when CSP is refitted inside every tuning fold; the sensorimotor results do not change ([`docs/csp_folds`](docs/csp_folds/README.md)). Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
+directly the gap shrinks (+2.4 and +2.1) and shuffling the weights gains 1.0 point, significant on High-Gamma only. Shuffling has no
+clear effect at 500 neurons. Summary: [`docs/mechanism_summary.md`](docs/mechanism_summary.md).
 
 ## Quick start
 
@@ -72,6 +75,7 @@ BCI IV 2a downloads through MOABB on first use (about 1.6 GB). The other two dat
 | 11 | Frozen replication 1: neither cause replicates. | [`protocol`](docs/exp11_protocol.md), [`docs/results_exp11`](docs/results_exp11/README.md) |
 | 12 | Frozen replication 2: both causes replicate. | [`protocol`](docs/exp12_protocol.md), [`docs/results_exp12`](docs/results_exp12/README.md) |
 | 13 | Do the claims depend on input/readout overlap or the sign of glutamate? Sensorimotor: no (sign). Central complex: largely. | [`protocol`](docs/exp13_protocol.md), [`docs/results_exp13`](docs/results_exp13/README.md) |
+| 14 | Do the main results hold when CSP is refitted inside every tuning fold? Yes. | [`protocol`](docs/exp14_protocol.md), [`docs/results_exp14`](docs/results_exp14/README.md) |
 
 Experiments 1-3 were pilots (`docs/results_20261220/`); some notes there describe an earlier setting. Cluster logs are not included.
 

@@ -1,9 +1,13 @@
-# Why the fly connectome loses to random graphs as an EEG reservoir (experiments 7-13)
+# Why the fly connectome loses to random graphs as an EEG reservoir (experiments 7-14)
 
 **Replication status (experiments 11 and 12, tests frozen beforehand):** the deficit replicated on both further data sets. The two causes below replicated on the
 High-Gamma Dataset (14 subjects, all decodable; paths close 78% of the sensorimotor gap, weight placement 67% of the central-complex gap) and did not
 on Zhou et al. 2021 (20 subjects, most near chance across days). Low decodability is the likely reason for the
 difference but not proven; the weight-placement effect stayed small even in the more decodable half of Zhou et al. The table below gives the original numbers.
+
+**Corrected tuning (experiment 14):** with CSP refitted inside every tuning fold, all verdicts stay the same. On BCI IV 2a the gaps become 7.8 (sensorimotor) and 4.4
+points (central complex), of which shorter paths close 74% and shuffled weights 60%. The gain from shuffled weights is not detectable at 500 neurons. All other numbers on
+this page use the earlier tuning.
 
 **Design checks (experiment 13):** the path-length explanation on sensorimotor subnets holds with glutamate inhibitory or excitatory. The weight-placement
 explanation on the central complex does not hold generally: with excitatory glutamate there is no clear deficit (+0.3 points, p .57), and with disjoint input and
@@ -43,4 +47,4 @@ helps, and moving 32-49% of the edges at constant length does not (sensorimotor 
 * About 1-2 points of the gap remain unexplained in both regions.
 * All of this concerns decoding with a fixed reservoir and a linear readout. It does not say the wiring is poor for what the fly uses it for.
 
-Details: `docs/results_exp7/`, `docs/results_exp8/`, `docs/results_exp9/`, `docs/results_exp10/`, `docs/results_exp11/`, `docs/results_exp12/`, `docs/results_exp13/`.
+Details: `docs/results_exp7/`, `docs/results_exp8/`, `docs/results_exp9/`, `docs/results_exp10/`, `docs/results_exp11/`, `docs/results_exp12/`, `docs/results_exp13/`, `docs/results_exp14/`.

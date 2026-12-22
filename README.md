@@ -99,6 +99,9 @@ Same edges with the weights shuffled per source (`weights_pre`), per target (`we
 `degree_preserving_flat`), 4% of the edges turned into direct input -> readout synapses (`direct_short`), and shorter paths plus shuffled
 weights (`hops_short_shuffled`). `slurm/submit_exp10.sh`, `scripts/analyze_exp10.py`.
 
+Result: weight placement is the main factor on the central complex (`docs/results_exp10/README.md`). Overall conclusions of experiments
+7-10: `docs/mechanism_summary.md`.
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`

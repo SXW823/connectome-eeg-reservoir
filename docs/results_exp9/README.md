@@ -37,4 +37,5 @@ Averaged over sizes, shortened minus its 4% control is +4.4 on sensorimotor (9/9
 * Shortening paths also changes which neurons drive the readout; mean path length is a summary of that change.
 * On the central complex `hops_fixed` still shortens paths (2.43 -> 2.33 at 1000 neurons), so the two factors separate less well.
 * None of these wirings changes the number of direct input -> readout synapses, which is far higher in the all-rewired
-  sensorimotor graph (90% of readout neurons have one, against 0-10%). That is a candidate for the remainder.
+  sensorimotor graph (90% of readout neurons have one, against 0-10%). That was a candidate for the remainder;
+  experiment 10 ruled it out.

@@ -1,0 +1,49 @@
+{
+  "subjects": [
+    4
+  ],
+  "subnet": "data/subnets/sensorimotor_2000",
+  "wirings": [
+    "connectome",
+    "degree_preserving",
+    "reciprocity_preserving",
+    "shuffled_weights",
+    "erdos_renyi",
+    "no_recurrence"
+  ],
+  "configs": "configs/exp6_tuned_fro.csv",
+  "norm": "fro",
+  "readout": "output",
+  "feature": "final",
+  "n_per_class": [
+    5,
+    10,
+    20,
+    40,
+    72
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "draws": 4,
+  "inputs": [
+    "csp",
+    "envelope"
+  ],
+  "baselines": [
+    "csp_lda",
+    "eegnet"
+  ],
+  "eegnet_n": [
+    5,
+    10,
+    72
+  ],
+  "eegnet_draws": 1,
+  "eegnet_epochs": 300,
+  "out": "results/exp6/fewshot/sensorimotor_2000/s4.csv"
+}

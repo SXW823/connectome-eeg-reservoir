@@ -28,12 +28,14 @@ class ReservoirConfig:
     readout: str = "all"  # "all" neurons or "output" (descending/motor neurons only)
     n_windows: int = 4
     feature: str = "windows"  # "windows" or "final"
+    norm: str = "radius"  # how W is scaled before rho: "radius" or "fro" (see esn.Reservoir)
 
 
 class ReservoirDecoder:
     def __init__(self, W: sp.spmatrix, input_idx, output_idx, n_inputs: int, cfg: ReservoirConfig, seed: int = 0):
         self.cfg = cfg
-        self.res = Reservoir(W, input_idx, n_inputs, rho=cfg.rho, leak=cfg.leak, input_scale=cfg.input_scale, seed=seed)
+        self.res = Reservoir(W, input_idx, n_inputs, rho=cfg.rho, leak=cfg.leak, input_scale=cfg.input_scale, seed=seed,
+                             norm=cfg.norm)
         self.readout_idx = None if cfg.readout == "all" else np.asarray(output_idx)
         self.clf = RidgeClassifierCV(alphas=ALPHAS)
 
@@ -54,7 +56,8 @@ class ReservoirDecoder:
         return float((self.predict(F) == y).mean())
 
 
-def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, seed=0, feature="windows"):
+def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, seed=0, feature="windows",
+         norm="radius"):
     """Pick hyperparameters by inner stratified CV on training data only. Same grid (= same budget) for every wiring.
     Returns (best_cfg, table of all grid points with mean CV accuracy) so sensitivity can be reported."""
     grid = grid or DEFAULT_GRID
@@ -62,7 +65,7 @@ def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, s
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     rows = []
     for vals in itertools.product(*(grid[k] for k in keys)):
-        cfg = ReservoirConfig(**dict(zip(keys, vals)), readout=readout, feature=feature)
+        cfg = ReservoirConfig(**dict(zip(keys, vals)), readout=readout, feature=feature, norm=norm)
         dec = ReservoirDecoder(W, input_idx, output_idx, F.shape[-1], cfg, seed=seed)
         S = dec.features(F)  # reservoir is fixed, so states are computed once per config
         accs = []
@@ -71,5 +74,5 @@ def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, s
             accs.append((clf.predict(S[va]) == y[va]).mean())
         rows.append({**dict(zip(keys, vals)), "cv_acc": float(np.mean(accs))})
     best = max(rows, key=lambda r: r["cv_acc"])
-    cfg = ReservoirConfig(**{k: best[k] for k in keys}, readout=readout, feature=feature)
+    cfg = ReservoirConfig(**{k: best[k] for k in keys}, readout=readout, feature=feature, norm=norm)
     return cfg, rows

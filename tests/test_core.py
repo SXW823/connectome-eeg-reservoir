@@ -93,3 +93,42 @@ def test_surrogate_noise_snr_and_final_features():
     assert np.isclose((N ** 2).mean(), (X ** 2).mean(), rtol=0.3)
     S = np.random.default_rng(0).standard_normal((2, 100, 5))
     assert state_features(S, mode="final").shape == (2, 5)
+
+
+def test_fro_norm_gives_same_gain_to_weight_preserving_nulls():
+    W = toy_W()
+    R = nulls.degree_preserving(W, seed=1)
+    a = Reservoir(W, np.arange(10), 3, norm="fro")
+    b = Reservoir(R, np.arange(10), 3, norm="fro")
+    # same weight multiset -> identical total synaptic energy after scaling
+    assert np.isclose((a.W.data ** 2).sum(), (b.W.data ** 2).sum())
+    assert np.isclose((a.W.data ** 2).sum(), a.n)
+    r = Reservoir(W, np.arange(10), 3, norm="radius")
+    assert np.isclose(r.unit_radius, 1.0) and a.unit_radius > 0
+
+
+def _reciprocity(W):
+    B = (W != 0).astype(int)
+    return int(B.multiply(B.T).sum())
+
+
+def test_reciprocity_preserving_keeps_degrees_reciprocity_and_signs():
+    W = toy_W(p=0.08)
+    B = (W != 0).astype(int).tolil()
+    # plant extra reciprocal pairs so both move types run
+    rng = np.random.default_rng(3)
+    W = W.tolil()
+    for _ in range(150):
+        i, j = rng.integers(0, W.shape[0], 2)
+        if i != j and W[i, j] != 0 and W[j, i] == 0:
+            W[j, i] = 10.0 * (1 if W[:, i].sum() >= 0 else -1)
+    W = sp.csr_matrix(W)
+    R = nulls.reciprocity_preserving(W, seed=2)
+    assert R.nnz == W.nnz and R.diagonal().sum() == 0
+    assert all((a == b).all() for a, b in zip(degrees(W), degrees(R)))
+    assert _reciprocity(R) == _reciprocity(W) > 0
+    assert all(d > 0 for d in R.swaps_done)
+    assert (abs(R - W) > 0).nnz > 0.5 * W.nnz
+    # weight multiset per presynaptic neuron is unchanged
+    for j in range(W.shape[0]):
+        assert sorted(W[:, j].data) == sorted(R[:, j].data)

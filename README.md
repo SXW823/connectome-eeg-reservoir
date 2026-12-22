@@ -50,6 +50,20 @@ python scripts/run_decoding.py --subjects 1 --subnet data/subnets/sensorimotor_1
 The EEG data downloads automatically through MOABB on first use (about 1.6 GB for 9 subjects; set `MNE_DATA`).
 On BlueBEAR (login node): `bash slurm/setup_bluebear.sh` once, then `ACCOUNT=<project-code> bash slurm/submit_all.sh`.
 
+## Experiment 6: few-shot and cross-subject
+
+Does the connectome help when labelled data are scarce? 6a trains on 5/10/20/40/72 trials per class from session 0
+(20 paired resamples per size) and tests on session 1. 6b trains on the other eight subjects (Euclidean-aligned),
+plus 0/5/10 target trials per class. No grid tuning on the few trials: each wiring borrows the most common
+full-data choice of the other subjects from experiments 4/5 (`configs/exp6_tuned_fro.csv`).
+
+```bash
+python scripts/run_fewshot.py --subjects 1 --subnet data/subnets/sensorimotor_1000 --out results/exp6/fewshot/sensorimotor_1000/s1.csv
+python scripts/run_loso.py    --subjects 1 --subnet data/subnets/sensorimotor_1000 --out results/exp6/loso/sensorimotor_1000/s1.csv
+ACCOUNT=<project-code> bash slurm/submit_exp6.sh       # BlueBEAR, 7 arrays x 9 subjects
+python scripts/analyze_exp6.py results/exp6 docs/results_exp6
+```
+
 ## Layout
 
 - `flyres/connectome.py` loads MaleCNS and extracts subnets (sensorimotor pathway, mushroom body, central complex)
@@ -58,6 +72,7 @@ On BlueBEAR (login node): `bash slurm/setup_bluebear.sh` once, then `ACCOUNT=<pr
 - `flyres/eeg.py` data loading, corruption, CSP, envelope features
 - `flyres/decoder.py` reservoir decoder and per-wiring tuning
 - `flyres/baselines.py` CSP+LDA, EEGNet
+- `flyres/fewshot.py` few-shot draws, borrowed hyperparameters, Euclidean alignment (experiment 6)
 - `flyres/arm.py` MuJoCo reaching
 
 ## Data sources

@@ -79,6 +79,77 @@ def erdos_renyi(W: sp.spmatrix, seed: int = 0) -> sp.csr_matrix:
     return sp.csr_matrix((neuron_sign[cols] * mag, (rows, cols)), shape=(n, n))
 
 
+def reciprocity_preserving(W: sp.spmatrix, seed: int = 0, swaps_per_edge: int = 10) -> sp.csr_matrix:
+    """Degree-preserving rewiring that also keeps the number of reciprocal (bidirectional) pairs.
+
+    Unidirectional edges are swapped as in `degree_preserving`, but a swap may not create a reciprocal pair.
+    Reciprocal pairs are swapped as whole dyads: {a<->b, c<->d} becomes {a<->d, c<->b}. Both moves keep every
+    neuron's in- and out-degree, keep each edge's weight with its presynaptic neuron, and forbid self-loops and
+    duplicate edges. So the null matches the connectome in degrees and reciprocity, but not in which neurons
+    are paired or in longer-range structure (paths from input to output, modules).
+    """
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    m = len(w)
+    existing = set(zip(post.tolist(), pre.tolist()))  # (post, pre)
+    recip = np.array([(j, i) in existing and i != j for i, j in zip(post, pre)])
+    # --- unidirectional edges ---
+    uni = np.flatnonzero(~recip)
+    done_u = 0
+    if len(uni) > 1:
+        for a, b in rng.choice(uni, (swaps_per_edge * len(uni), 2)):
+            if a == b:
+                continue
+            i, j, k, l = post[a], pre[a], post[b], pre[b]
+            # new edges j->k and l->i; must be new, not self-loops, and not reverse of an existing edge
+            if j == k or l == i or (k, j) in existing or (i, l) in existing or (j, k) in existing or (l, i) in existing:
+                continue
+            existing.discard((i, j)); existing.discard((k, l))
+            existing.add((k, j)); existing.add((i, l))
+            post[a], post[b] = k, i
+            done_u += 1
+    # --- reciprocal dyads: index each dyad by its two edge indices ---
+    idx = {(int(i), int(j)): e for e, (i, j) in enumerate(zip(post, pre))}
+    dyads = []
+    seen = set()
+    for e in np.flatnonzero(recip):
+        i, j = int(post[e]), int(pre[e])
+        key = (min(i, j), max(i, j))
+        if key not in seen:
+            seen.add(key)
+            dyads.append([e, idx[(j, i)]])  # e: j->i, partner: i->j
+    dyads = np.array(dyads, int).reshape(-1, 2)
+    done_r = 0
+    if len(dyads) > 1:
+        for x, y, flip in zip(rng.integers(0, len(dyads), swaps_per_edge * len(dyads)),
+                              rng.integers(0, len(dyads), swaps_per_edge * len(dyads)),
+                              rng.random(swaps_per_edge * len(dyads)) < 0.5):
+            if x == y:
+                continue
+            e1, f1 = dyads[x]  # e1: b->a (post a, pre b), f1: a->b (post b, pre a)
+            e2, f2 = dyads[y]
+            if flip:
+                e2, f2 = f2, e2
+            a, b = post[e1], pre[e1]
+            c, d = post[e2], pre[e2]
+            # {a<->b, c<->d} -> {a<->d, c<->b}
+            if len({a, b, c, d}) < 4 or (a, d) in existing or (d, a) in existing or (c, b) in existing or (b, c) in existing:
+                continue
+            for edge in [(a, b), (b, a), (c, d), (d, c)]:
+                existing.discard(edge)
+            for edge in [(a, d), (d, a), (c, b), (b, c)]:
+                existing.add(edge)
+            # e1: pre b -> now post c (b->c); f1: pre a -> post d (a->d); e2: pre d -> post a; f2: pre c -> post b
+            post[e1], post[f1], post[e2], post[f2] = c, d, a, b
+            dyads[x] = [e2, f1]  # a<->d: d->a is e2, a->d is f1
+            dyads[y] = [e1, f2]  # c<->b: b->c is e1, c->b is f2
+            done_r += 1
+    out = sp.csr_matrix((w, (post, pre)), shape=shape)
+    out.sort_indices()
+    out.swaps_done = (done_u, done_r)  # type: ignore[attr-defined]
+    return out
+
+
 def no_recurrence(W: sp.spmatrix, seed: int = 0) -> sp.csr_matrix:
     return sp.csr_matrix(W.shape)
 
@@ -86,6 +157,7 @@ def no_recurrence(W: sp.spmatrix, seed: int = 0) -> sp.csr_matrix:
 NULLS = {
     "connectome": lambda W, seed=0: sp.csr_matrix(W),
     "degree_preserving": degree_preserving,
+    "reciprocity_preserving": reciprocity_preserving,
     "shuffled_weights": shuffle_weights,
     "erdos_renyi": erdos_renyi,
     "no_recurrence": no_recurrence,

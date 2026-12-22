@@ -1,8 +1,9 @@
-# Why the fly connectome loses to random graphs as an EEG reservoir (experiments 7-11)
+# Why the fly connectome loses to random graphs as an EEG reservoir (experiments 7-12)
 
-**Replication status (experiment 11):** on a second data set with 20 subjects and frozen tests, the deficit itself replicated in both regions, but
-neither cause below did. Most of those subjects decode near chance, so the test was weak. In the exploratory follow-up the path-length effect
-shows up in the decodable subjects and the weight-placement effect does not. Read the table below as results on one data set.
+**Replication status (experiments 11 and 12, tests frozen beforehand):** the deficit replicated on both further data sets. The two causes below replicated on the
+High-Gamma Dataset (14 subjects, all decodable; paths close 78% of the sensorimotor gap, weight placement 67% of the central-complex gap) and did not
+on Zhou et al. 2021 (20 subjects, most near chance across days). They hold where the signal can be decoded; that this is the reason for the
+difference is likely but not proven. The table below gives the original numbers.
 
 Setting: MaleCNS subnets as fixed tanh echo state reservoirs, BCI IV 2a four-class motor imagery, 9 subjects, linear readout from the
 output neurons at the end of the trial, every wiring tuned with the same grid. The reference is the degree-preserving random graph.
@@ -31,11 +32,11 @@ helps, and moving 32-49% of the edges at constant length does not (sensorimotor 
 
 ## Limits
 
-* The causes were found on one EEG data set with 9 subjects, reused in experiments 4-10, and one connectome. The frozen test on a second data
-  set did not confirm them (`docs/results_exp11/README.md`).
+* The causes were found on one EEG data set with 9 subjects, reused in experiments 4-10. Of two frozen replications one confirmed them
+  (`docs/results_exp12/README.md`; executed movement, same day) and one did not (`docs/results_exp11/README.md`; imagery across days). One connectome.
 * The smallest possible p with 9 subjects is .0039, so significance says little about effect size.
 * Shares are ratios of means and are uncertain where the gap is small (sensorimotor 2000).
 * About 1-2 points of the gap remain unexplained in both regions.
 * All of this concerns decoding with a fixed reservoir and a linear readout. It does not say the wiring is poor for what the fly uses it for.
 
-Details: `docs/results_exp7/`, `docs/results_exp8/`, `docs/results_exp9/`, `docs/results_exp10/`, `docs/results_exp11/`.
+Details: `docs/results_exp7/`, `docs/results_exp8/`, `docs/results_exp9/`, `docs/results_exp10/`, `docs/results_exp11/`, `docs/results_exp12/`.

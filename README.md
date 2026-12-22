@@ -110,10 +110,12 @@ The two main findings are tested on a second data set (Zhou et al. 2021, 20 subj
 Result: the deficit replicated in both regions, the two explanations did not. Most subjects of this data set decode near chance
 (`docs/results_exp11/README.md`).
 
-## Experiment 12: second frozen replication (planned)
+## Experiment 12: second frozen replication
 
 The same tests on the High-Gamma Dataset with a decodability gate fixed beforehand: `docs/exp12_protocol.md`. Data: `scripts/prepare_highgamma.py`;
 runs: `slurm/submit_exp12.sh`; verdict: `scripts/analyze_exp12.py`.
+
+Result: both explanations replicated on this data set (`docs/results_exp12/README.md`). Experiments 11 and 12 are always reported together.
 
 ## Data sources
 

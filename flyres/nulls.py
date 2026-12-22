@@ -464,6 +464,43 @@ def hops_short_sham(W: sp.spmatrix, seed: int = 0, io=None, frac: float = 0.04, 
     return _finish(w, post, pre, shape, done)
 
 
+def direct_short(W: sp.spmatrix, seed: int = 0, io=None, frac: float = 0.04) -> sp.csr_matrix:
+    """Like `hops_short` in dose (`frac` of the edges move), but every swap creates a direct input -> readout synapse:
+    an edge from an input neuron to a non-readout neuron and an edge from a non-input neuron to a readout neuron trade
+    targets."""
+    _need_io(io)
+    rng = np.random.default_rng(seed)
+    n_swap = _n_short(W, frac)
+    post, pre, w, shape = _coo(W)
+    inp, out = np.zeros(shape[0], bool), np.zeros(shape[0], bool)
+    inp[np.asarray(io[0], int)] = True; out[np.asarray(io[1], int)] = True
+    a, b = np.flatnonzero(inp[pre] & ~out[post]), np.flatnonzero(~inp[pre] & out[post])
+    ex = set(zip(post.tolist(), pre.tolist()))
+    pairs = np.stack([rng.choice(a, 100 * n_swap), rng.choice(b, 100 * n_swap)], 1)
+    done = _swap(post, pre, pairs, ex, lambda i, j, k, l: True, max_done=n_swap, once=True)
+    if done < n_swap:
+        raise RuntimeError(f"direct_short made only {done} of {n_swap} swaps")
+    return _finish(w, post, pre, shape, done)
+
+
+def shuffle_weights_within(W: sp.spmatrix, seed: int = 0, by: str = "pre") -> sp.csr_matrix:
+    """Same edges and signs; magnitudes permuted only among the edges of one neuron: its outputs (by="pre", keeps every
+    neuron's total output strength, as degree_preserving does) or its inputs (by="post", keeps total input strength)."""
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    g = pre if by == "pre" else post
+    a = np.lexsort((np.arange(len(w)), g)); b = np.lexsort((rng.random(len(w)), g))  # both sorted by neuron
+    mag = np.empty(len(w)); mag[a] = np.abs(w)[b]
+    return _finish(np.sign(w) * mag, post, pre, shape, 0)
+
+
+def flat_weights(W: sp.spmatrix, seed: int = 0, base=None) -> sp.csr_matrix:
+    """Same edges and signs, all magnitudes equal: only the topology is left. `base` rewires first."""
+    M = sp.csr_matrix(W if base is None else base(W, seed=seed), dtype=np.float64, copy=True)
+    M.data = np.sign(M.data) * np.abs(M.data).mean()
+    return M
+
+
 NULLS = {
     "connectome": lambda W, seed=0: sp.csr_matrix(W),
     "degree_preserving": degree_preserving,
@@ -485,9 +522,16 @@ NULLS = {
     "hops_free": hops_free,
     "hops_short": hops_short,
     "hops_short_sham": hops_short_sham,
+    "direct_short": direct_short,
+    "hops_short_shuffled": lambda W, seed=0, io=None: shuffle_weights(hops_short(W, seed=seed, io=io), seed=seed),
+    "weights_pre": partial(shuffle_weights_within, by="pre"),
+    "weights_post": partial(shuffle_weights_within, by="post"),
+    "flat": flat_weights,
+    "degree_preserving_flat": partial(flat_weights, base=degree_preserving),
 }
 IO_NULLS = {"core_dissolved", "sham_rewired", "core_dissolved_x5", "sham_rewired_x5",
-            "hops_fixed", "hops_fixed_q4", "hops_free", "hops_short", "hops_short_sham"}
+            "hops_fixed", "hops_fixed_q4", "hops_free", "hops_short", "hops_short_sham", "direct_short",
+            "hops_short_shuffled"}
 GROUP_NULLS = {"pn_kc_random", "no_apl"}
 
 

@@ -232,3 +232,23 @@ def test_path_length_wirings():
     assert abs(h["hops_fixed"] - h0) < 0.25 * (h0 - h["degree_preserving"]) and h["hops_free"] < h["hops_fixed"] - 0.5
     assert moved["hops_short"] < 0.05 and moved["hops_short_sham"] < 0.05
     assert h["hops_short"] < h["hops_short_sham"] - 0.5
+
+
+def test_weight_and_direct_wirings():
+    W, io = _layered()
+    B = (W != 0).toarray()
+    mk = lambda k: nulls.make_wiring(k, W, seed=1, io=io)
+    A = np.abs(W.toarray())
+    for k, axis in [("weights_pre", 0), ("weights_post", 1)]:
+        M = mk(k).toarray()
+        assert np.array_equal(np.sign(M), np.sign(W.toarray())) and (np.abs(M) != A).any()
+        assert np.array_equal(np.sort(np.abs(M), axis=axis), np.sort(A, axis=axis))  # multiset kept per neuron
+        assert not np.allclose(np.abs(M).sum(1 - axis), A.sum(1 - axis))  # the other marginal is not
+    F = mk("flat"); D = mk("degree_preserving_flat")
+    assert np.array_equal((F != 0).toarray(), B) and np.unique(np.abs(F.data)).size == 1
+    assert (D != 0).toarray().sum() == B.sum() and not np.array_equal((D != 0).toarray(), B)
+    S = mk("direct_short"); d = np.ix_(io[1], io[0])
+    assert all((a == b).all() for a, b in zip(degrees(W), degrees(S)))
+    assert (S != 0).toarray()[d].sum() == B[d].sum() + S.swaps_done and S.swaps_done > 0
+    H = mk("hops_short_shuffled")
+    assert np.array_equal((H != 0).toarray(), (mk("hops_short") != 0).toarray())

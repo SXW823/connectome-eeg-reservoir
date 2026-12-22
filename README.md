@@ -93,6 +93,12 @@ length; `hops_short_sham` and `hops_free` are the matched dose controls. Submit 
 Result: path length explains most of the gap on the 500- and 1000-neuron sensorimotor subnets, but not at 2000 neurons and not on
 the central complex (`docs/results_exp9/README.md`).
 
+## Experiment 10: what is left of the gap
+
+Same edges with the weights shuffled per source (`weights_pre`), per target (`weights_post`) or made equal (`flat`,
+`degree_preserving_flat`), 4% of the edges turned into direct input -> readout synapses (`direct_short`), and shorter paths plus shuffled
+weights (`hops_short_shuffled`). `slurm/submit_exp10.sh`, `scripts/analyze_exp10.py`.
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`

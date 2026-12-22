@@ -1,10 +1,11 @@
 \documentclass[10pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{lmodern,microtype,amsmath,booktabs,graphicx,tabularx}
+\usepackage{lmodern,microtype,amsmath,booktabs,graphicx}
 \usepackage[a4paper,margin=2.4cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Why a fly connectome loses to random graphs as an EEG reservoir},pdfauthor={Shixiang Wang}}
+\setlength{\belowcaptionskip}{5pt}
 \newcommand{\pp}{\,points}
 \title{Why a fly connectome loses to random graphs as an EEG reservoir}
 \author{Shixiang Wang\\ \small University of Birmingham, Birmingham, United Kingdom}
@@ -31,13 +32,13 @@ Our contributions are:
 \end{itemize}
 
 \section{Methods}
-\paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out; the two sets partly overlap. \emph{Mushroom body} subnetworks are built in the same way. The connectome shows no significant deficit there, so they are not analysed further.
+\paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out; the two sets partly overlap. \emph{Mushroom body} subnetworks are built in the same way. There the random graph leads by only 1.0, 1.0 and 1.2\pp{} at 500, 1000 and 2000 neurons on BCI IV 2a ($p=.16$, $.57$ and $.50$, uncorrected; mean 1.1, 95\% interval $-0.2$ to $2.6$). With no significant deficit to explain, they are not analysed further.
 
 \paragraph{Reservoir.} The reservoir is a leaky tanh network with a fixed recurrent matrix $W$ on $n$ neurons:
 \begin{equation}
 x_{t+1} = (1-a)\,x_t + a\tanh\!\left(\rho\,\hat W x_t + s\,W_{\mathrm{in}}u_t\right),\qquad \hat W = \frac{W}{\lVert W\rVert_F/\sqrt n}.
 \end{equation}
-This norm gives every graph with the same weights the same synaptic gain. A ridge classifier reads only the readout neurons, averaged over the last 15\% of the trial, so the signal has to cross the network and persist. Every wiring is tuned separately on the same 66-point grid (11 values of $\rho$, 3 of $a$, 2 of $s$) by four-fold cross-validation on the training trials, which avoids favouring the wiring that was tuned \cite{liu2026}.
+Here $\rho$ scales the recurrent input, $a$ is the leak rate and $s$ the input scaling. This norm gives every graph with the same weights the same synaptic gain. A ridge classifier reads only the readout neurons, averaged over the last 15\% of the trial, so the signal has to cross the network and persist. Every wiring is tuned separately on the same 66-point grid (11 values of $\rho$, 3 of $a$, 2 of $s$) by four-fold cross-validation on the training trials, which avoids favouring the wiring that was tuned \cite{liu2026}.
 
 \paragraph{EEG.} Trials are filtered at 4--40\,Hz, cut 0.5--3.5\,s after the class marker and projected onto eight common spatial pattern (CSP) components. Their mu and beta envelopes drive the reservoir. All data sets (Table~\ref{tab:data}) have four classes, so chance is 25\%.
 
@@ -52,17 +53,17 @@ High-Gamma \cite{schirrmeister2017} & Replication 2 & 14 & ME: L, R, feet; rest 
 \end{tabular}
 \end{table}
 
-\paragraph{Graph edits.} All rewiring uses edge swaps that keep every neuron's in-degree and out-degree and leave each weight with its presynaptic neuron (Table~\ref{tab:edits}). On sensorimotor subnetworks of 500 and 1000 neurons, the mean input-to-readout distance is 3.7--3.8 synapses in the connectome, 2.6 after shortening, 3.7 in the control and 2.1--2.3 in the random graph.
+\paragraph{Graph edits.} All rewiring uses edge swaps that keep every neuron's in-degree and out-degree and leave each weight with its presynaptic neuron (Table~\ref{tab:edits}). The path-length control swaps edges between neurons at similar distances from input and readout. On sensorimotor subnetworks of 500 and 1000 neurons, the mean input-to-readout distance is 3.7--3.8 synapses in the connectome, 2.6 after shortening, 3.7 in the control and 2.1--2.3 in the random graph.
 
 \begin{table}[ht]\centering\small
 \caption{Main graph edits.}\label{tab:edits}
-\begin{tabularx}{\linewidth}{@{}lXr@{}}\toprule
+\begin{tabular}{@{}llr@{}}\toprule
 Edit & What changes & Edges moved\\\midrule
 Degree-preserving random graph & Everything beyond degree & 75--95\%\\
-Shorter paths & Input-to-readout distance, with no new direct input-to-readout synapse & 4\%\\
-Path-length control & Same number of swaps, between neurons at similar distances from input and readout & 4\%\\
+Shorter paths & Input-to-readout distance; no new direct synapse & 4\%\\
+Path-length control & Same number of swaps; distance almost unchanged & 4\%\\
 Shuffled weights & Which edges are strong; signs and all edges stay & 0\%\\\bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
 \paragraph{Statistics.} The unit is the subject, averaged over five seeds and over the subnetwork sizes of a claim. Tests are two-sided paired Wilcoxon tests with Holm correction, and intervals are 95\% bootstrap intervals over subjects. Accuracy differences are in percentage points.
@@ -79,15 +80,15 @@ On BCI IV 2a the random graph beats the connectome in all nine subjects, by 8.6\
 Table~\ref{tab:out} lists the candidates that failed. The dense core is a cautionary case. Its density correlated with the gap across subnetworks and wirings (Spearman $-0.79$), yet the intervention showed that it contributes about one point at most.
 
 \begin{table}[ht]\centering\small
-\caption{Candidates ruled out as main causes on BCI IV 2a. Except for ranges over sizes, numbers average the 500-, 1000- and 2000-neuron subnetworks, where the sensorimotor (SM) gap is 6.7\pp{} and the central complex (CX) gap 5.0.}\label{tab:out}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
+\caption{Candidates ruled out as main causes on BCI IV 2a. Except for ranges over sizes, numbers average the 500-, 1000- and 2000-neuron subnetworks, where the sensorimotor (SM) gap is 6.7\pp{} and the central complex (CX) gap 5.0. The control for the core moves the same number of edges. Direct synapses run from input to readout neurons.}\label{tab:out}
+\begin{tabular}{@{}lll@{}}\toprule
 Candidate & Test & Outcome\\\midrule
-Weight normalisation & Spectral radius instead of Frobenius norm & The gap changes by less than 1.5\pp{}\\
-Reciprocal connections & Random graph that also keeps the reciprocal pairs & Still beats the connectome by 2--10\pp{} (SM) and 5 (CX)\\
-Dense reciprocal core & Keep the core, rewire the rest & Closes 90\% (SM) and 92\% (CX) of the gap\\
- & Dissolve the core, against a size-matched control & $+0.5$ (SM) and $+0.4$ (CX), $p=.53$ each\\
-Direct input-to-readout synapses & Add them with 4\% of the edges & No better than shorter indirect paths ($+4.2$ against $+4.5$, SM)\\\bottomrule
-\end{tabularx}
+Weight normalisation & Spectral radius, not Frobenius norm & Gap changes by less than 1.5\pp{}\\
+Reciprocal connections & Random graph that keeps reciprocal pairs & Gap of 2--10\pp{} (SM), 5 (CX) remains\\
+Dense reciprocal core & Keep the core, rewire the rest & Closes 90\% (SM), 92\% (CX) of the gap\\
+ & Dissolve the core, against a control & $+0.5$ (SM), $+0.4$ (CX); $p=.53$ each\\
+Direct synapses & Add them with 4\% of the edges & $+4.2$; shorter indirect paths $+4.5$ (SM)\\\bottomrule
+\end{tabular}
 \end{table}
 
 \subsection{Two causes, one per region}
@@ -100,12 +101,12 @@ The two edits are not interchangeable. Each beats the other in its own region (P
 \subsection{Two frozen replications}
 \begin{figure}[ht]\centering
 \includegraphics[width=\linewidth]{figure1.pdf}
-\caption{Accuracy differences by data set: means with 95\% bootstrap intervals over subjects. Both causes replicate on one of the two new data sets.}\label{fig:rep}
+\caption{Accuracy differences by data set, in percentage points. Markers are means and bars are 95\% bootstrap intervals over subjects. The vertical line at 0 marks no difference. Both causes replicate on one of the two new data sets.}\label{fig:rep}
 \end{figure}
 
 \paragraph{Replication 1 (Zhou et al.) failed for both causes.} The deficit was present in both regions ($p=.001$ and $.006$), but no primary test passed (all Holm $p\geq.42$; Figure~\ref{fig:rep}). Decoding was poor: CSP+LDA was above chance in 8 of 20 subjects, and the sensorimotor random graph reached 33\%, against 61\% on BCI IV 2a.
 
-\paragraph{Replication 2 (High-Gamma) succeeded for both.} All four tests passed (Holm $p=.0007$, $.0005$, $.0023$ and $.0007$ for P1--P4). Shorter paths closed 78\% of the sensorimotor gap (interval 67--88\%). Shuffled weights closed 67\% of the central complex gap (54--84\%).
+\paragraph{Replication 2 (High-Gamma) succeeded for both.} All four tests passed: the differences for P1--P4 were $+6.2$, $+2.0$, $+4.0$ and $+1.7$\pp{} (Holm $p=.0007$, $.0005$, $.0023$ and $.0007$; Figure~\ref{fig:rep}). Measured from the connectome, shorter paths closed 78\% of the 7.6-point sensorimotor gap (interval 67--88\%) and shuffled weights closed 67\% of the 2.9-point central complex gap (54--84\%).
 
 \paragraph{Exploratory, after the verdict of replication 1.} In its ten most decodable subjects the path-length effect was $+3.2$\pp{} ($p=.04$, uncorrected), against $+0.2$ in the other ten. The weight effect stayed small even in the decodable half ($+0.9$, $p=.38$).
 

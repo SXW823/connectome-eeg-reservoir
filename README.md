@@ -9,6 +9,10 @@ random graphs. This repository edits the graph, one property at a time, to find 
 EEG -> CSP sources -> mu/beta envelopes (25 Hz) -> fixed reservoir (input neurons -> network -> readout neurons) -> ridge classifier, 4 classes
 ```
 
+## Why this repository exists
+
+I made this repository to save later researchers time and to give them a reference point, including for what did not work.
+
 ## Findings
 
 | | Discovery: BCI IV 2a (9 subjects) | Replication 1: Zhou et al. (20) | Replication 2: High-Gamma (14) |
@@ -80,4 +84,8 @@ Experiments 1-3 were pilots (`docs/results_20261220/`); some notes there describ
 ## Licence and use of AI
 
 Code: MIT ([`LICENSE`](LICENSE)). Paper, documentation and results: CC BY 4.0 ([`LICENSE-CC-BY-4.0.md`](LICENSE-CC-BY-4.0.md)). To cite, see
-[`CITATION.cff`](CITATION.cff). Most of the code and the first draft of the text were written with a generative AI system (Claude, Anthropic) under the author's direction.
+[`CITATION.cff`](CITATION.cff).
+
+Most of the code and the first draft of the text were written with a generative AI system (Claude, Anthropic) under the author's direction. I take responsibility
+for the content, but AI-assisted work can contain errors that are easy to miss. Please use your own judgement and do not take the code, numbers or text on trust:
+rerun the analysis scripts on the raw results before you build on them, and open an issue if something looks wrong.

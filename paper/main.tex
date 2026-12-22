@@ -33,6 +33,8 @@ Our contributions are:
 \end{itemize}
 By ``cause'' we mean that changing a property of the graph changes the decoding accuracy of this model on this task. We make no claim about the living fly.
 
+We report the failed explanations and the failed replication in full, and release all code and per-run results, so that others can build on this work without repeating the same tests.
+
 \section{Methods}
 \paragraph{Subnetworks.} We use the MaleCNS v1.0 connectome \cite{berg2026}, keeping connections of at least 5 synapses. Weights are synapse counts, negative for GABA and glutamate and positive otherwise. Counting glutamate as inhibitory follows the whole-brain model of Shiu et al.\ \cite{shiu2024} and recordings in the fly antennal lobe \cite{liu2013}; it is a simplification, because the effect of glutamate depends on the receptor, and we test the opposite sign in Section~\ref{sec:overlap}. Each region is sampled at 500, 1000 and 2000 neurons. \emph{Sensorimotor} subnetworks contain sensory neurons (10\%, input), central neurons, and descending neurons (20\%, readout); input and readout do not overlap. \emph{Central complex} subnetworks contain the most connected neurons of the region. The 10\% with the most outside input receive the EEG, and the 10\% with the most outside output are read out. The two sets overlap: 44, 48 and 28\% of the readout neurons (500, 1000 and 2000 neurons) also receive EEG directly, a shortcut that we examine in Section~\ref{sec:overlap}. \emph{Mushroom body} subnetworks are built in the same way. There the random graph leads by only 1.0, 1.0 and 1.2\pp{} at 500, 1000 and 2000 neurons on BCI IV 2a ($p=.16$, $.57$ and $.50$, uncorrected; mean 1.1, 95\% interval $-0.2$ to $2.6$). A fully random (Erd\H{o}s--R\'enyi) graph leads by 2.5--3.1\pp{}, also not significant after Holm correction ($p\geq.078$). With no clear deficit to explain, they are not analysed further.
 
@@ -178,7 +180,7 @@ This matters for how connectomes are compared with null models. A degree-preserv
 Code, raw per-run results, protocols and analysis scripts are available at\\ \url{https://github.com/SXW823/connectome-eeg-reservoir}. All EEG data and the connectome are publicly available from the cited sources.
 
 \section*{Use of generative AI}
-This work made extensive use of a generative AI system (Claude, Anthropic). Under the author's direction it proposed experiments, wrote most of the code, ran the analyses and drafted the text. Comments by a second system (GPT, OpenAI) on a draft prompted the checks in Section~\ref{sec:overlap}. The author takes full responsibility for the content.
+This work made extensive use of a generative AI system (Claude, Anthropic). Under the author's direction it proposed experiments, wrote most of the code, ran the analyses and drafted the text. Comments by a second system (GPT, OpenAI) on a draft prompted the checks in Section~\ref{sec:overlap}. The author takes full responsibility for the content. The raw results and analysis scripts are public so that readers can check the numbers for themselves.
 
 \section*{Acknowledgements}
 The computations were performed using the University of Birmingham's BlueBEAR HPC service.

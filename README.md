@@ -107,6 +107,9 @@ Result: weight placement is the main factor on the central complex (`docs/result
 The two main findings are tested on a second data set (Zhou et al. 2021, 20 subjects) with tests, thresholds and settings fixed beforehand:
 `docs/exp11_protocol.md`. Data: `scripts/prepare_zhou2020.py`; runs: `slurm/submit_exp11.sh`; verdict: `scripts/analyze_exp11.py`.
 
+Result: the deficit replicated in both regions, the two explanations did not. Most subjects of this data set decode near chance
+(`docs/results_exp11/README.md`).
+
 ## Data sources
 
 - MaleCNS v1.0 connectome (Janelia / Google, Cell 2026): `gs://flyem-male-cns/v1.0/connectome-data/flat-connectome/`

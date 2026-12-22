@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: Wang
     given-names: Shixiang
+    affiliation: University of Birmingham
 version: 1.0.0
 license: MIT
 repository-code: "https://github.com/SXW823/connectome-eeg-reservoir"

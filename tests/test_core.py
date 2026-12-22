@@ -288,3 +288,21 @@ def test_highgamma_epochs(tmp_path):
     X, y, sess, classes = load_highgamma(3, tmp_path)
     assert X.shape[:2] == (40, 44) and abs(X.shape[2] - 751) <= 1 and np.abs(X).max() < 1e-3
     assert [classes[i] for i in y] == order[:20] + order[-20:] and sess.tolist() == ["0"] * 20 + ["1"] * 20
+
+
+def test_glutamate_sign_variant_and_exp13_verdict():
+    import sys
+    from pathlib import Path
+    import pandas as pd
+    import scipy.sparse as sp
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from analyze_exp13 import verdict
+    from make_sign_variant import glutamate_excitatory
+    from flyres.connectome import Subnet
+    W = sp.csr_matrix(np.array([[0, -2.0, 3], [-1, 0, 0], [0, -4, 0]]))  # columns are presynaptic: 0 gaba, 1 glutamate, 2 acetylcholine
+    s = Subnet("x", np.arange(3), W, pd.DataFrame({"nt": ["gaba", "glutamate", "acetylcholine"], "sign": [-1, -1, 1]}), np.array([0]), np.array([2]))
+    g = glutamate_excitatory(s, "y")
+    assert (g.W.toarray() == np.array([[0, 2.0, 3], [-1, 0, 0], [0, 4, 0]])).all() and list(g.meta.sign) == [-1, 1, 1]
+    assert verdict((.02, .01), (.01, .04)) == "SURVIVES"
+    assert verdict((.02, .01), (-.01, .04)).startswith("UNCLEAR")
+    assert verdict((.02, .06), (.01, .06)) == "DOES NOT SURVIVE"

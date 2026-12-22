@@ -29,13 +29,15 @@ class ReservoirConfig:
     n_windows: int = 4
     feature: str = "windows"  # "windows" or "final"
     norm: str = "radius"  # how W is scaled before rho: "radius" or "fro" (see esn.Reservoir)
+    kwta: float = 0.0  # fraction of the k-WTA group kept active per step (0 = off)
 
 
 class ReservoirDecoder:
-    def __init__(self, W: sp.spmatrix, input_idx, output_idx, n_inputs: int, cfg: ReservoirConfig, seed: int = 0):
+    def __init__(self, W: sp.spmatrix, input_idx, output_idx, n_inputs: int, cfg: ReservoirConfig, seed: int = 0,
+                 kwta_idx=None):
         self.cfg = cfg
         self.res = Reservoir(W, input_idx, n_inputs, rho=cfg.rho, leak=cfg.leak, input_scale=cfg.input_scale, seed=seed,
-                             norm=cfg.norm)
+                             norm=cfg.norm, kwta_idx=kwta_idx, kwta_frac=cfg.kwta)
         self.readout_idx = None if cfg.readout == "all" else np.asarray(output_idx)
         self.clf = RidgeClassifierCV(alphas=ALPHAS)
 
@@ -57,7 +59,7 @@ class ReservoirDecoder:
 
 
 def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, seed=0, feature="windows",
-         norm="radius"):
+         norm="radius", kwta=0.0, kwta_idx=None):
     """Pick hyperparameters by inner stratified CV on training data only. Same grid (= same budget) for every wiring.
     Returns (best_cfg, table of all grid points with mean CV accuracy) so sensitivity can be reported."""
     grid = grid or DEFAULT_GRID
@@ -65,8 +67,8 @@ def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, s
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     rows = []
     for vals in itertools.product(*(grid[k] for k in keys)):
-        cfg = ReservoirConfig(**dict(zip(keys, vals)), readout=readout, feature=feature, norm=norm)
-        dec = ReservoirDecoder(W, input_idx, output_idx, F.shape[-1], cfg, seed=seed)
+        cfg = ReservoirConfig(**dict(zip(keys, vals)), readout=readout, feature=feature, norm=norm, kwta=kwta)
+        dec = ReservoirDecoder(W, input_idx, output_idx, F.shape[-1], cfg, seed=seed, kwta_idx=kwta_idx)
         S = dec.features(F)  # reservoir is fixed, so states are computed once per config
         accs = []
         for tr, va in skf.split(S, y):
@@ -74,5 +76,5 @@ def tune(W, input_idx, output_idx, F, y, grid=None, readout="all", n_splits=4, s
             accs.append((clf.predict(S[va]) == y[va]).mean())
         rows.append({**dict(zip(keys, vals)), "cv_acc": float(np.mean(accs))})
     best = max(rows, key=lambda r: r["cv_acc"])
-    cfg = ReservoirConfig(**{k: best[k] for k in keys}, readout=readout, feature=feature, norm=norm)
+    cfg = ReservoirConfig(**{k: best[k] for k in keys}, readout=readout, feature=feature, norm=norm, kwta=kwta)
     return cfg, rows

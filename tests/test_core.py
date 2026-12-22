@@ -132,3 +132,29 @@ def test_reciprocity_preserving_keeps_degrees_reciprocity_and_signs():
     # weight multiset per presynaptic neuron is unchanged
     for j in range(W.shape[0]):
         assert sorted(W[:, j].data) == sorted(R[:, j].data)
+
+
+def test_block_rewire_only_moves_pn_kc_edges():
+    W = toy_W(n=120, p=0.08)
+    groups = np.array(["ALPN"] * 20 + ["Kenyon_Cell"] * 80 + ["MBON"] * 20)
+    R = nulls.make_wiring("pn_kc_random", W, seed=3, groups=groups)
+    pn, kc = groups == "ALPN", groups == "Kenyon_Cell"
+    blk = np.ix_(kc, pn)
+    rest = np.ones(W.shape, bool); rest[blk] = False
+    Wd, Rd = W.toarray(), R.toarray()
+    assert np.array_equal(Wd[rest], Rd[rest])  # everything outside the PN->KC block is untouched
+    Bw, Br = (Wd[blk] != 0), (Rd[blk] != 0)
+    assert (Bw.sum(0) == Br.sum(0)).all() and (Bw.sum(1) == Br.sum(1)).all()  # PN out-, KC in-degree kept
+    assert (Bw != Br).any()
+
+
+def test_remove_group_and_kwta():
+    W = toy_W(n=60)
+    groups = np.array(["APL"] * 2 + ["Kenyon_Cell"] * 58)
+    R = nulls.make_wiring("no_apl", W, groups=groups).toarray()
+    assert not R[:2].any() and not R[:, :2].any() and np.array_equal(R[2:, 2:], W.toarray()[2:, 2:])
+    kc = np.arange(2, 60)
+    res = Reservoir(W, np.arange(10), 3, kwta_idx=kc, kwta_frac=0.1)
+    S = res.run(np.random.default_rng(0).standard_normal((4, 20, 3)))
+    k = res.kwta_k
+    assert ((S[:, :, kc] != 0).sum(-1) <= k).all()

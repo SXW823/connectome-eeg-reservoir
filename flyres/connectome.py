@@ -113,10 +113,15 @@ class Connectome:
         return self._build(f"sensorimotor_{len(ids)}", ids, inp, out,
                            {"selection": "sensorimotor", "n_sensory": len(sens), "n_central": len(mid), "n_dn": len(dn)})
 
-    def region(self, cls_names: list[str], n: int = 2000, name: str | None = None, seed: int = 0) -> Subnet:
+    def region(self, cls_names: list[str], n: int = 2000, name: str | None = None, seed: int = 0,
+               disjoint_io: bool = False) -> Subnet:
         """Neurons of given annotation classes (e.g. ['Kenyon_Cell','MBON','DAN'] for the mushroom body, ['CX'] for the
         central complex). Keeps the n most connected neurons. Input = the 10% with the most input from outside the set,
-        output = the 10% with the most output to outside the set."""
+        output = the 10% with the most output to outside the set.
+
+        With the default selection the two sets overlap (mushroom body: 52-93% of readout neurons also receive EEG,
+        central complex: 28-48%), so part of the signal reaches the readout without crossing the wiring.
+        disjoint_io=True picks the outputs first and then the inputs among the remaining neurons."""
         a, e = self.ann, self.edges
         members = set(a.index[a["class"].isin(cls_names)])
         inside = e[e.body_pre.isin(members) & e.body_post.isin(members)]
@@ -125,11 +130,45 @@ class Connectome:
         ext_in = e[e.body_post.isin(ids) & ~e.body_pre.isin(ids)].groupby("body_post").weight.sum()
         ext_out = e[e.body_pre.isin(ids) & ~e.body_post.isin(ids)].groupby("body_pre").weight.sum()
         k = max(1, len(ids) // 10)
-        inp_ids = set(ext_in.reindex(ids).fillna(0).sort_values(ascending=False).index[:k])
         out_ids = set(ext_out.reindex(ids).fillna(0).sort_values(ascending=False).index[:k])
+        cand_in = [i for i in ids if i not in out_ids] if disjoint_io else ids
+        inp_ids = set(ext_in.reindex(cand_in).fillna(0).sort_values(ascending=False).index[:k])
         inp = np.array([i in inp_ids for i in ids]); out = np.array([i in out_ids for i in ids])
         return self._build(name or f"region_{'-'.join(cls_names)}_{len(ids)}", ids, inp, out,
-                           {"selection": "region", "classes": cls_names})
+                           {"selection": "region", "classes": cls_names, "disjoint_io": disjoint_io})
+
+    def mb_circuit(self, n_kc: int = 800, n_pn: int = 100, include_dan: bool = False, name: str | None = None) -> Subnet:
+        """A feed-forward-first mushroom-body circuit: antennal-lobe projection neurons (ALPNs, the EEG input) ->
+        Kenyon cells (sparse expansion) -> MBONs (the readout), with the APL neuron (GABAergic feedback onto KCs)
+        and optionally the DANs. PNs = the n_pn ALPNs with the most synapses onto KCs; KCs = the n_kc KCs with the
+        most input from those PNs; all MBONs and APLs are kept. Input and output sets are disjoint."""
+        a, e = self.ann, self.edges
+        kc_all = set(a.index[a["class"] == "Kenyon_Cell"])
+        pn_all = set(a.index[a["class"] == "ALPN"])
+        pn_kc = e[e.body_pre.isin(pn_all) & e.body_post.isin(kc_all)]
+        pn = pn_kc.groupby("body_pre").weight.sum().sort_values(ascending=False).index.values[:n_pn]
+        kc = (pn_kc[pn_kc.body_pre.isin(pn)].groupby("body_post").weight.sum().sort_values(ascending=False)
+              .index.values[:n_kc])
+        apl = a.index[a["type"] == "APL"].values
+        mbon = a.index[a["class"] == "MBON"].values
+        dan = a.index[a["class"] == "DAN"].values if include_dan else np.array([], dtype=pn.dtype)
+        ids = np.concatenate([pn, kc, apl, dan, mbon])
+        inp = np.zeros(len(ids), bool); inp[: len(pn)] = True
+        out = np.zeros(len(ids), bool); out[len(ids) - len(mbon):] = True
+        return self._build(name or f"mb_circuit_{len(ids)}", ids, inp, out,
+                           {"selection": "mb_circuit", "n_pn": len(pn), "n_kc": len(kc), "n_apl": len(apl),
+                            "n_dan": len(dan), "n_mbon": len(mbon)})
+
+
+def cell_groups(sub: Subnet) -> np.ndarray:
+    """One label per neuron: the annotation class (Kenyon_Cell, MBON, DAN, ALPN, CX, ...), else the type for
+    unclassed neurons with a special role (APL, DPM), else the superclass."""
+    m = sub.meta
+    lab = m["class"].astype(object).where(m["class"].notna(), None)
+    typ = m["type"].astype(object) if "type" in m else pd.Series([None] * len(m))
+    lab = lab.where(lab.notna(), typ.where(typ.isin(["APL", "DPM"]), None))
+    lab = lab.where(lab.notna(), m["superclass"].astype(object))
+    return lab.fillna("unknown").astype(str).values
 
 
 def drop_isolated(sub: Subnet) -> Subnet:

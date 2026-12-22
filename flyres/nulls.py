@@ -154,6 +154,48 @@ def no_recurrence(W: sp.spmatrix, seed: int = 0) -> sp.csr_matrix:
     return sp.csr_matrix(W.shape)
 
 
+def block_rewire(W: sp.spmatrix, seed: int = 0, groups=None, pre_group: str = "ALPN", post_group: str = "Kenyon_Cell",
+                 swaps_per_edge: int = 10) -> sp.csr_matrix:
+    """Degree-preserving swaps restricted to the edges from `pre_group` to `post_group` (default PN -> KC); every
+    other edge stays where it is. Each KC keeps its number of PN inputs ("claws") and each PN its number of KC
+    targets, but which PN feeds which KC becomes random: the classic random-expansion null of the mushroom body
+    (Caron et al. 2013 found PN->KC wiring close to random, so this is a test of that, not an assumption)."""
+    if groups is None:
+        raise ValueError("block_rewire needs the neuron groups (connectome.cell_groups)")
+    rng = np.random.default_rng(seed)
+    post, pre, w, shape = _coo(W)
+    g = np.asarray(groups)
+    blk = np.flatnonzero((g[pre] == pre_group) & (g[post] == post_group))
+    existing = set(zip(post.tolist(), pre.tolist()))
+    done = 0
+    if len(blk) > 1:
+        for a, b in rng.choice(blk, (swaps_per_edge * len(blk), 2)):
+            if a == b:
+                continue
+            i, j, k, l = post[a], pre[a], post[b], pre[b]
+            if (k, j) in existing or (i, l) in existing:
+                continue
+            existing.discard((i, j)); existing.discard((k, l))
+            existing.add((k, j)); existing.add((i, l))
+            post[a], post[b] = k, i
+            done += 1
+    out = sp.csr_matrix((w, (post, pre)), shape=shape)
+    out.sort_indices()
+    out.swaps_done = done  # type: ignore[attr-defined]
+    return out
+
+
+def remove_group(W: sp.spmatrix, seed: int = 0, groups=None, group: str = "APL") -> sp.csr_matrix:
+    """Delete every synapse to and from one group (default the APL neuron); the neurons stay as silent nodes."""
+    if groups is None:
+        raise ValueError("remove_group needs the neuron groups (connectome.cell_groups)")
+    keep = (np.asarray(groups) != group).astype(float)
+    D = sp.diags(keep)
+    out = (D @ sp.csr_matrix(W) @ D).tocsr()
+    out.eliminate_zeros()
+    return out
+
+
 NULLS = {
     "connectome": lambda W, seed=0: sp.csr_matrix(W),
     "degree_preserving": degree_preserving,
@@ -161,10 +203,16 @@ NULLS = {
     "shuffled_weights": shuffle_weights,
     "erdos_renyi": erdos_renyi,
     "no_recurrence": no_recurrence,
+    "pn_kc_random": block_rewire,
+    "no_apl": remove_group,
 }
+GROUP_NULLS = {"pn_kc_random", "no_apl"}
 
 
-def make_wiring(kind: str, W: sp.spmatrix, seed: int = 0) -> sp.csr_matrix:
+def make_wiring(kind: str, W: sp.spmatrix, seed: int = 0, groups=None) -> sp.csr_matrix:
+    """groups (one label per neuron, see connectome.cell_groups) is needed only by the circuit nulls."""
     if kind not in NULLS:
         raise KeyError(f"unknown wiring {kind!r}; choose from {list(NULLS)}")
+    if kind in GROUP_NULLS:
+        return NULLS[kind](W, seed=seed, groups=groups)
     return NULLS[kind](W, seed=seed)

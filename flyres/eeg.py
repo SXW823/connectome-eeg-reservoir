@@ -77,7 +77,51 @@ def load_zhou2020(subject: int, root="data/zhou2020"):
         return d["X"].astype(np.float64), d["y"], d["session"].astype(object), ["feet", "left_hand", "rest", "right_hand"]
 
 
-LOADERS = {"bci2a": load_bci2a, "zhou2020": load_zhou2020}
+HGD_URL = "https://web.gin.g-node.org/robintibor/high-gamma-dataset/raw/master/data/train/{}.edf"
+HGD_CLASSES = ["feet", "left_hand", "rest", "right_hand"]
+# the 44 sensors over the motor cortex used by the authors of the data set
+HGD_SENSORS = ("FC5 FC1 FC2 FC6 C3 C4 CP5 CP1 CP2 CP6 FC3 FCz FC4 C5 C1 C2 C6 CP3 CPz CP4 FFC5h FFC3h FFC4h FFC6h FCC5h FCC3h FCC4h FCC6h "
+               "CCP5h CCP3h CCP4h CCP6h CPP5h CPP3h CPP4h CPP6h FFC1h FFC2h FCC1h FCC2h CCP1h CCP2h CPP1h CPP2h").split()
+
+
+def prepare_highgamma(subject: int, root="data/highgamma", tmin: float = 0.5, tmax: float = 3.5, n_part: int = 288) -> str:
+    """Download the training recording of one subject of the High-Gamma Dataset (Schirrmeister et al. 2017, CC-BY 4.0; 14 subjects, executed
+    left hand, right hand and feet movements, and rest) and save epochs processed like load_bci2a: 4-40 Hz, 0.5-3.5 s after the cue, 250 Hz.
+    Session '0' (training) is the first min(288, n // 2) trials in time and session '1' (testing) the last as many."""
+    import urllib.request
+    from pathlib import Path
+
+    import mne
+
+    out = Path(root) / f"s{subject}.npz"
+    if out.exists():
+        return str(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    edf = out.parent / f"{subject}.edf"
+    if not edf.exists():
+        tmp = edf.with_suffix(".part")
+        urllib.request.urlretrieve(HGD_URL.format(subject), tmp)
+        tmp.rename(edf)
+    raw = mne.io.read_raw_edf(edf, infer_types=True, preload=False, verbose="ERROR")
+    raw.pick(HGD_SENSORS).load_data(verbose="ERROR")  # raises if a sensor is missing
+    raw.filter(4, 40, method="iir", verbose="ERROR")
+    ev, _ = mne.events_from_annotations(raw, {c: i + 1 for i, c in enumerate(HGD_CLASSES)}, verbose="ERROR")
+    ev = ev[np.argsort(ev[:, 0], kind="stable")]
+    k = min(n_part, len(ev) // 2)
+    ep = mne.Epochs(raw, np.concatenate([ev[:k], ev[-k:]]), tmin=tmin, tmax=tmax, baseline=None, proj=False, preload=True, verbose="ERROR")
+    assert len(ep) == 2 * k, "an epoch runs past the end of the recording"
+    ep.resample(SFREQ, verbose="ERROR")
+    np.savez(out, X=ep.get_data(copy=False).astype(np.float32), y=ep.events[:, 2] - 1, session=np.repeat(["0", "1"], k), n_trials=len(ev))
+    return str(out)
+
+
+def load_highgamma(subject: int, root="data/highgamma"):
+    """Same return values as load_bci2a. Session '0' is for training and '1' for testing."""
+    with np.load(prepare_highgamma(subject, root), allow_pickle=False) as d:
+        return d["X"].astype(np.float64), d["y"], d["session"].astype(object), list(HGD_CLASSES)
+
+
+LOADERS = {"bci2a": load_bci2a, "zhou2020": load_zhou2020, "highgamma": load_highgamma}
 
 
 def synthetic_mi(n_trials: int = 288, n_ch: int = 22, n_samples: int = 750, n_classes: int = 4, snr: float = 0.5,

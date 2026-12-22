@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import scipy.sparse as sp
 
 from flyres import nulls
@@ -271,3 +272,19 @@ def test_zhou2020_epochs(tmp_path):
     X, y, sess, classes = load_zhou2020(13, tmp_path)
     assert X.shape[:2] == (48, 26) and abs(X.shape[2] - 751) <= 1 and np.abs(X).max() < 1e-3
     assert classes[y[1]] == "left_hand" and np.bincount(y).tolist() == [12] * 4 and sorted(set(sess)) == ["0", "1"]
+
+
+def test_highgamma_epochs(tmp_path):
+    """Synthetic EDF in the published layout: training trials come first in time, testing trials last, labels stay aligned."""
+    import mne
+    from flyres.eeg import HGD_CLASSES, HGD_SENSORS, load_highgamma
+    pytest.importorskip("edfio")
+    rng = np.random.default_rng(0)
+    order = [HGD_CLASSES[i] for i in rng.permutation(np.arange(41) % 4)]
+    raw = mne.io.RawArray(rng.standard_normal((46, 500 * (7 * len(order) + 6))) * 1e-5,
+                          mne.create_info(["EEG Fp1"] + [f"EEG {c}" for c in HGD_SENSORS] + ["EOG EOGh"], 500, "eeg"), verbose="ERROR")
+    raw.set_annotations(mne.Annotations([2 + 7 * i for i in range(len(order))], 4.0, order))
+    mne.export.export_raw(tmp_path / "3.edf", raw, verbose="ERROR")
+    X, y, sess, classes = load_highgamma(3, tmp_path)
+    assert X.shape[:2] == (40, 44) and abs(X.shape[2] - 751) <= 1 and np.abs(X).max() < 1e-3
+    assert [classes[i] for i in y] == order[:20] + order[-20:] and sess.tolist() == ["0"] * 20 + ["1"] * 20

@@ -6,7 +6,24 @@ authors:
   - family-names: Wang
     given-names: Shixiang
     affiliation: University of Birmingham
+    orcid: "https://orcid.org/0009-0000-3381-8501"
 version: 1.0.0
 license: MIT
 repository-code: "https://github.com/SXW823/connectome-eeg-reservoir"
 keywords: [connectome, reservoir computing, echo state network, EEG, Drosophila, null models, replication]
+preferred-citation:
+  type: article
+  title: "Why a fly connectome loses to random graphs as an EEG reservoir"
+  authors:
+    - family-names: Wang
+      given-names: Shixiang
+      affiliation: University of Birmingham
+      orcid: "https://orcid.org/0009-0000-3381-8501"
+  year: 2026
+  month: 12
+  date-released: "2026-12-23"
+  doi: 10.5281/zenodo.25547322
+  publisher:
+    name: Zenodo
+  notes: Preprint
+  license: CC-BY-4.0

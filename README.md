@@ -1,6 +1,8 @@
 # Why a fly connectome loses to random graphs as an EEG reservoir
 
-Code, raw results and frozen protocols for the paper in [`paper/`](paper/main.pdf) (Shixiang Wang, 2026).
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25547322.svg)](https://doi.org/10.5281/zenodo.25547322)
+
+Code, raw results and frozen protocols for the preprint (Shixiang Wang, 2026): [doi:10.5281/zenodo.25547322](https://doi.org/10.5281/zenodo.25547322), also in [`paper/`](paper/main.pdf).
 
 Subnetworks of the male *Drosophila* connectome (MaleCNS v1.0) serve as fixed echo state reservoirs that decode human EEG. They lose to degree-preserving
 random graphs. This repository edits the graph, one property at a time, to find out why.
@@ -89,7 +91,9 @@ Experiments 1-3 were pilots (`docs/results_20261220/`); some notes there describ
 ## Licence and use of AI
 
 Code: MIT ([`LICENSE`](LICENSE)). Paper, documentation and results: CC BY 4.0 ([`LICENSE-CC-BY-4.0.md`](LICENSE-CC-BY-4.0.md)). To cite, see
-[`CITATION.cff`](CITATION.cff).
+[`CITATION.cff`](CITATION.cff) or use:
+
+> Wang, S. (2026). Why a fly connectome loses to random graphs as an EEG reservoir. Zenodo. https://doi.org/10.5281/zenodo.25547322
 
 Most of the code and the first draft of the text were written with a generative AI system (Claude, Anthropic) under the author's direction. I take responsibility
 for the content, but AI-assisted work can contain errors that are easy to miss. Please use your own judgement and do not take the code, numbers or text on trust:
